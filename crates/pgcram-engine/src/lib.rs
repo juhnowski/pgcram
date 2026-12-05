@@ -1,7 +1,7 @@
 // File: crates/pgcram-engine/src/lib.rs
 // Project: pgcram
 // Author: Ilya Aleksandrovich Iukhnovskii (Юхновский Илья Александрович)
-// Copyright (c) 2026 Natalia Nikolaevna Iukhnovskaia (Юхновская Наталья Николаевна). All rights reserved.
+// Copyright (c) 2026 Ilya Aleksandrovich Iukhnovskii (Юхновский Илья Александрович). All rights reserved.
 // SPDX-License-Identifier: BUSL-1.1
 //
 // Licensed under the Business Source License 1.1 (see LICENSE file in the root directory).
@@ -16,10 +16,9 @@ pub mod recover;
 
 use pgcram_codec::{compress_adaptive, decompress_block, hash_block, is_zero_block};
 use pgcram_core::{
-    CompressionAlgo, ContainerHeader, ContentHash, CoreError, FORMAT_VERSION,
-    JournalOp, JournalRecord, Lba, Lsn, MAGIC_CONT, MAGIC_SB, MAX_RECORDS_PER_SECTOR,
-    MAX_SLOTS_PER_CONTAINER, Pba, PhysPtr, SECTOR_SIZE, SECTORS_PER_SEGMENT, SegmentId,
-    SlotDescriptor, Superblock,
+    CompressionAlgo, ContainerHeader, ContentHash, CoreError, FORMAT_VERSION, JournalOp,
+    JournalRecord, Lba, Lsn, MAGIC_CONT, MAGIC_SB, MAX_RECORDS_PER_SECTOR, MAX_SLOTS_PER_CONTAINER,
+    Pba, PhysPtr, SECTOR_SIZE, SECTORS_PER_SEGMENT, SegmentId, SlotDescriptor, Superblock,
     encode_journal_batch,
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -208,10 +207,11 @@ impl EngineCore {
     }
 
     fn journal_records_remaining(&self) -> usize {
-        let written = self.journal_sector_cursor.saturating_sub(self.last_checkpoint_journal_cursor);
-        let capacity = (self.journal_sectors as u64)
-            .saturating_sub(written)
-            * MAX_RECORDS_PER_SECTOR as u64;
+        let written = self
+            .journal_sector_cursor
+            .saturating_sub(self.last_checkpoint_journal_cursor);
+        let capacity =
+            (self.journal_sectors as u64).saturating_sub(written) * MAX_RECORDS_PER_SECTOR as u64;
         usize::try_from(capacity)
             .unwrap_or(usize::MAX)
             .saturating_sub(self.pending_journal.len())
@@ -313,7 +313,8 @@ impl EngineCore {
                 self.flush_open_container(&mut effects);
             }
             if self.open_container.is_none() {
-                let Some(base_pba) = self.allocate_container_pba(CONTAINER_RESERVATION_SECTORS) else {
+                let Some(base_pba) = self.allocate_container_pba(CONTAINER_RESERVATION_SECTORS)
+                else {
                     effects.push(EngineEffect::CompleteAck {
                         req_id,
                         result: Err(CoreError::NoSpace),
@@ -555,7 +556,10 @@ impl EngineCore {
                     let slot_idx = container.slots.len() as u8;
                     let base_pba = container.base_pba;
                     let est_len_4k = (hdr_size + new_total).div_ceil(SECTOR_SIZE) as u8;
-                    let seg_id = SegmentId(((base_pba.0.saturating_sub(self.data_start_pba.0)) / SECTORS_PER_SEGMENT) as u32);
+                    let seg_id = SegmentId(
+                        ((base_pba.0.saturating_sub(self.data_start_pba.0)) / SECTORS_PER_SEGMENT)
+                            as u32,
+                    );
                     container.slots.push((*hash, *algo, compressed.clone()));
                     container.total_compressed_bytes += new_slot_bytes;
                     slots_added.push(idx);
@@ -715,8 +719,7 @@ impl EngineCore {
             while let Some(end_needed) = candidate.checked_add(sectors_needed)
                 && end_needed <= max_pba
             {
-                if let Some((_, overlap_end)) = self.overlapping_extent(candidate, end_needed)
-                {
+                if let Some((_, overlap_end)) = self.overlapping_extent(candidate, end_needed) {
                     candidate = overlap_end;
                     continue;
                 }
@@ -793,7 +796,10 @@ impl EngineCore {
         let records_bytes: usize = (entry_count as usize) * record_size;
         let header_size: usize = 32;
         let total_payload = header_size + records_bytes;
-        let total_bytes = total_payload.div_ceil(SECTOR_SIZE).checked_mul(SECTOR_SIZE).unwrap_or(total_payload);
+        let total_bytes = total_payload
+            .div_ceil(SECTOR_SIZE)
+            .checked_mul(SECTOR_SIZE)
+            .unwrap_or(total_payload);
         let cow_root_len_4k = (total_bytes / SECTOR_SIZE) as u32;
 
         let Some(cow_root_pba) = self.allocate_container_pba(u64::from(cow_root_len_4k)) else {
@@ -825,7 +831,8 @@ impl EngineCore {
                 records_slice[offset + 49] = ptr.slot_idx;
                 records_slice[offset + 50] = ptr.algo as u8;
                 records_slice[offset + 51] = 0; // _pad
-                records_slice[offset + 52..offset + 54].copy_from_slice(&ptr.byte_len.to_le_bytes());
+                records_slice[offset + 52..offset + 54]
+                    .copy_from_slice(&ptr.byte_len.to_le_bytes());
                 records_slice[offset + 54..offset + 56].fill(0); // _pad2 и остаток до 56 байт
                 offset += record_size;
             }
@@ -884,7 +891,8 @@ impl EngineCore {
         effects.push(EngineEffect::PhysFlush);
 
         if let Some((old_pba, old_len)) = prev_snapshot_to_free {
-            self.allocated_ranges.remove(&(old_pba, old_pba + old_len as u64));
+            self.allocated_ranges
+                .remove(&(old_pba, old_pba + old_len as u64));
         }
 
         self.generation = new_generation;
@@ -925,7 +933,10 @@ impl EngineCore {
         use std::collections::BTreeMap;
         let mut max_ends: BTreeMap<u64, u64> = BTreeMap::new();
         for &(start, end) in &self.allocated_ranges {
-            max_ends.entry(start).and_modify(|e| *e = (*e).max(end)).or_insert(end);
+            max_ends
+                .entry(start)
+                .and_modify(|e| *e = (*e).max(end))
+                .or_insert(end);
         }
 
         let mut prev_end = 0u64;

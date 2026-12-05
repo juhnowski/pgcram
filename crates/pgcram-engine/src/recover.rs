@@ -1,7 +1,7 @@
 // File: crates/pgcram-engine/src/recover.rs
 // Project: pgcram
 // Author: Ilya Aleksandrovich Iukhnovskii (Юхновский Илья Александрович)
-// Copyright (c) 2026 Natalia Nikolaevna Iukhnovskaia (Юхновская Наталья Николаевна). All rights reserved.
+// Copyright (c) 2026 Ilya Aleksandrovich Iukhnovskii (Юхновский Илья Александрович). All rights reserved.
 // SPDX-License-Identifier: BUSL-1.1
 //
 // Licensed under the Business Source License 1.1 (see LICENSE file in the root directory).
@@ -61,24 +61,26 @@ pub fn recover_from_raw_with_snapshot(
     replay_journal(&mut core, active_sb, journal_bytes)?;
     for ptr in core.index.values_mut() {
         let start = ptr.pba.0;
-        if let Some(&(_, end)) = core.allocated_ranges.range((start, 0)..=(start, u64::MAX)).next() {
+        if let Some(&(_, end)) = core
+            .allocated_ranges
+            .range((start, 0)..=(start, u64::MAX))
+            .next()
+        {
             ptr.len_4k = (end - start) as u8;
         }
     }
     if let Some(&(_, end)) = core.allocated_ranges.last() {
         core.next_free_pba = Pba(end.max(core.data_start_pba.0));
     }
-    core.next_container_seq = (core.allocated_ranges.len() - usize::from(core.prev_cow_root.is_some())) as u64 + 1;
+    core.next_container_seq =
+        (core.allocated_ranges.len() - usize::from(core.prev_cow_root.is_some())) as u64 + 1;
 
     core.audit_invariants()?;
     Ok(core)
 }
 
 /// Восстанавливает core.map, core.index, core.refcount, core.allocated_ranges из снимка
-fn recover_from_snapshot(
-    core: &mut EngineCore,
-    snapshot_bytes: &[u8],
-) -> Result<(), CoreError> {
+fn recover_from_snapshot(core: &mut EngineCore, snapshot_bytes: &[u8]) -> Result<(), CoreError> {
     if snapshot_bytes.len() < 32 {
         return Err(CoreError::InvalidMagic);
     }
@@ -125,16 +127,28 @@ fn recover_from_snapshot(
         let record_bytes = &records_slice[offset..offset + record_size];
 
         let lba = u64::from_le_bytes([
-            record_bytes[0], record_bytes[1], record_bytes[2], record_bytes[3],
-            record_bytes[4], record_bytes[5], record_bytes[6], record_bytes[7],
+            record_bytes[0],
+            record_bytes[1],
+            record_bytes[2],
+            record_bytes[3],
+            record_bytes[4],
+            record_bytes[5],
+            record_bytes[6],
+            record_bytes[7],
         ]);
 
         let mut hash = [0u8; 32];
         hash.copy_from_slice(&record_bytes[8..40]);
 
         let phys_pba = u64::from_le_bytes([
-            record_bytes[40], record_bytes[41], record_bytes[42], record_bytes[43],
-            record_bytes[44], record_bytes[45], record_bytes[46], record_bytes[47],
+            record_bytes[40],
+            record_bytes[41],
+            record_bytes[42],
+            record_bytes[43],
+            record_bytes[44],
+            record_bytes[45],
+            record_bytes[46],
+            record_bytes[47],
         ]);
 
         let len_4k = record_bytes[48];
@@ -148,7 +162,7 @@ fn recover_from_snapshot(
         let byte_len = u16::from_le_bytes([record_bytes[52], record_bytes[53]]);
 
         let seg_id = SegmentId(
-            ((phys_pba.saturating_sub(core.data_start_pba.0)) / SECTORS_PER_SEGMENT) as u32
+            ((phys_pba.saturating_sub(core.data_start_pba.0)) / SECTORS_PER_SEGMENT) as u32,
         );
 
         let ptr = PhysPtr {
@@ -224,12 +238,17 @@ fn replay_journal(
         .enumerate()
     {
         if let Ok(records) = decode_journal_batch(sector) {
-            valid_records.extend(records.into_iter().map(|record| (record, sector_index as u64)));
+            valid_records.extend(
+                records
+                    .into_iter()
+                    .map(|record| (record, sector_index as u64)),
+            );
         }
     }
     valid_records.sort_by_key(|(rec, _)| rec.lsn);
 
-    let first_uncheckpointed = valid_records.partition_point(|(rec, _)| rec.lsn <= active_sb.checkpoint_lsn);
+    let first_uncheckpointed =
+        valid_records.partition_point(|(rec, _)| rec.lsn <= active_sb.checkpoint_lsn);
     let uncheckpointed = &valid_records[first_uncheckpointed..];
     if let Some((_, last_sector)) = valid_records.last() {
         let ring_size = u64::from(active_sb.journal_sectors);
@@ -290,7 +309,11 @@ fn journal_pointer(core: &EngineCore, rec: &JournalRecord) -> Result<PhysPtr, Co
         0 => CompressionAlgo::Raw,
         1 => CompressionAlgo::Lz4,
         2 => CompressionAlgo::Zstd,
-        _ => return Err(CoreError::InvariantViolation("Unknown algorithm code in journal")),
+        _ => {
+            return Err(CoreError::InvariantViolation(
+                "Unknown algorithm code in journal",
+            ));
+        }
     };
     let seg_id = SegmentId(
         (rec.phys_pba.saturating_sub(core.data_start_pba.0) / SECTORS_PER_SEGMENT) as u32,

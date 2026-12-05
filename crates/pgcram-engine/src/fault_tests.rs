@@ -1,7 +1,7 @@
 // File: crates/pgcram-engine/src/fault_tests.rs
 // Project: pgcram
 // Author: Ilya Aleksandrovich Iukhnovskii (Юхновский Илья Александрович)
-// Copyright (c) 2026 Natalia Nikolaevna Iukhnovskaia (Юхновская Наталья Николаевна). All rights reserved.
+// Copyright (c) 2026 Ilya Aleksandrovich Iukhnovskii (Юхновский Илья Александрович). All rights reserved.
 // SPDX-License-Identifier: BUSL-1.1
 //
 // Licensed under the Business Source License 1.1 (see LICENSE file in the root directory).
@@ -257,7 +257,12 @@ mod tests {
         let effects = core.step(EngineEvent::Checkpoint { req_id: 0 });
         execute_effects_on_disk(&mut core, &mut disk, effects).unwrap();
 
-        let committed = (core.generation, core.active_sb_slot, core.prev_cow_root, core.last_checkpoint_journal_cursor);
+        let committed = (
+            core.generation,
+            core.active_sb_slot,
+            core.prev_cow_root,
+            core.last_checkpoint_journal_cursor,
+        );
         let old_hash = core.map[&Lba(0)];
         let old_ptr = core.index[&old_hash];
         let lsn = core.lsn;
@@ -267,7 +272,10 @@ mod tests {
         ));
 
         let effects = write_page(&mut core, 0, 2);
-        assert_eq!(execute_effects_on_disk(&mut core, &mut disk, effects), Err(CoreError::NoSpace));
+        assert_eq!(
+            execute_effects_on_disk(&mut core, &mut disk, effects),
+            Err(CoreError::NoSpace)
+        );
         assert_eq!(core.map[&Lba(0)], old_hash);
         assert_eq!(core.index[&old_hash], old_ptr);
         assert_eq!(core.refcount[&old_hash], 1);
@@ -280,10 +288,24 @@ mod tests {
         }
         let durable = disk.durable_sectors.clone();
         let effects = core.step(EngineEvent::Checkpoint { req_id: 0 });
-        assert_eq!(execute_effects_on_disk(&mut core, &mut disk, effects), Err(CoreError::NoSpace));
-        assert_eq!((core.generation, core.active_sb_slot, core.prev_cow_root, core.last_checkpoint_journal_cursor), committed);
+        assert_eq!(
+            execute_effects_on_disk(&mut core, &mut disk, effects),
+            Err(CoreError::NoSpace)
+        );
+        assert_eq!(
+            (
+                core.generation,
+                core.active_sb_slot,
+                core.prev_cow_root,
+                core.last_checkpoint_journal_cursor
+            ),
+            committed
+        );
         let effects = write_page(&mut core, 3, 1);
-        assert_eq!(execute_effects_on_disk(&mut core, &mut disk, effects), Err(CoreError::NoSpace));
+        assert_eq!(
+            execute_effects_on_disk(&mut core, &mut disk, effects),
+            Err(CoreError::NoSpace)
+        );
         assert_eq!(disk.durable_sectors, durable);
 
         core = recover_checkpoint(&disk, &core);
@@ -293,10 +315,13 @@ mod tests {
             execute_effects_on_disk(&mut core, &mut disk, vec![read]).unwrap(),
             Some(generate_pg_page(1)),
         );
-        assert_eq!(write_page(&mut core, 3, 1), vec![EngineEffect::CompleteAck {
-            req_id: 0,
-            result: Err(CoreError::NoSpace),
-        }]);
+        assert_eq!(
+            write_page(&mut core, 3, 1),
+            vec![EngineEffect::CompleteAck {
+                req_id: 0,
+                result: Err(CoreError::NoSpace),
+            }]
+        );
     }
 
     #[test]

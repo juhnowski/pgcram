@@ -1,7 +1,7 @@
 # File: flake.nix
 # Project: pgcram
 # Author: Ilya Aleksandrovich Iukhnovskii (Юхновский Илья Александрович)
-# Copyright (c) 2026 Natalia Nikolaevna Iukhnovskaia (Юхновская Наталья Николаевна). All rights reserved.
+# Copyright (c) 2026 Ilya Aleksandrovich Iukhnovskii (Юхновский Илья Александрович). All rights reserved.
 # SPDX-License-Identifier: BUSL-1.1
 #
 # Licensed under the Business Source License 1.1 (see LICENSE file in the root directory).
@@ -15,8 +15,14 @@
     flake-utils.url = "github:numtide/flake-utils";
   };
 
-  outputs = { self, nixpkgs, flake-utils }:
-    flake-utils.lib.eachDefaultSystem (system:
+  outputs =
+    {
+      self,
+      nixpkgs,
+      flake-utils,
+    }:
+    flake-utils.lib.eachDefaultSystem (
+      system:
       let
         pkgs = import nixpkgs { inherit system; };
       in

@@ -1,7 +1,7 @@
 // File: crates/pgcram-cli/src/main.rs
 // Project: pgcram
 // Author: Ilya Aleksandrovich Iukhnovskii (Юхновский Илья Александрович)
-// Copyright (c) 2026 Natalia Nikolaevna Iukhnovskaia (Юхновская Наталья Николаевна). All rights reserved.
+// Copyright (c) 2026 Ilya Aleksandrovich Iukhnovskii (Юхновский Илья Александрович). All rights reserved.
 // SPDX-License-Identifier: BUSL-1.1
 //
 // Licensed under the Business Source License 1.1 (see LICENSE file in the root directory).
@@ -211,7 +211,10 @@ fn run_stats(backing_path: &str) -> Result<(), String> {
     println!("==================================================================");
     println!("Суперблок и геометрия:");
     println!("  Поколение (Generation)      : {}", active_sb.generation);
-    println!("  LSN последнего чекпоинта    : {}", active_sb.checkpoint_lsn);
+    println!(
+        "  LSN последнего чекпоинта    : {}",
+        active_sb.checkpoint_lsn
+    );
     println!("  Текущий LSN ядра            : {}", core.lsn.0);
     println!(
         "  Логическая ёмкость диска    : {} ({} блоков по 4 KiB)",
@@ -301,20 +304,20 @@ fn main() {
             }
 
             let Some(path) = backing else {
-eprintln!("Ошибка: не указан обязательный параметр --backing <путь>");
-print_usage();
-process::exit(1);
-};
-if let Err(err) = run_stats(&path) {
-eprintln!("Ошибка: {err}");
-process::exit(1);
-}
-}
-"--help" | "-h" => print_usage(),
-other => {
-eprintln!("Неизвестная команда: {other}");
-print_usage();
-process::exit(1);
-}
-}
+                eprintln!("Ошибка: не указан обязательный параметр --backing <путь>");
+                print_usage();
+                process::exit(1);
+            };
+            if let Err(err) = run_stats(&path) {
+                eprintln!("Ошибка: {err}");
+                process::exit(1);
+            }
+        }
+        "--help" | "-h" => print_usage(),
+        other => {
+            eprintln!("Неизвестная команда: {other}");
+            print_usage();
+            process::exit(1);
+        }
+    }
 }
