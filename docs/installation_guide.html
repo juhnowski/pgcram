@@ -3,60 +3,58 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>pgcram — Инструкция по установке и настройке</title>
+    <title>pgcram — Инструкция по установке / Installation Guide</title>
     <style>
         :root {
-            --bg-primary: #0d1117; --bg-secondary: #161b22; --bg-card: #1c2128;
-            --border: #30363d; --text-main: #e6edf3; --text-muted: #8b949e;
-            --accent: #f78166; --accent-blue: #58a6ff;
+            --bg-primary: #0d1117;
+            --bg-secondary: #161b22;
+            --bg-card: #1c2128;
+            --border: #30363d;
+            --text-main: #e6edf3;
+            --text-muted: #8b949e;
+            --accent: #f78166;
+            --accent-blue: #58a6ff;
             --font-mono: 'JetBrains Mono', 'Fira Code', 'DejaVu Sans Mono', monospace;
             --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { background-color: var(--bg-primary); color: var(--text-main); font-family: var(--font-sans); line-height: 1.65; }
+        body { background: var(--bg-primary); color: var(--text-main); font-family: var(--font-sans); line-height: 1.65; }
+        body.lang-ru [data-lang="en"] { display: none !important; }
+        body.lang-en [data-lang="ru"] { display: none !important; }
         .container { max-width: 920px; margin: 0 auto; padding: 0 24px; }
         header { border-bottom: 1px solid var(--border); padding: 16px 0; background: rgba(13, 17, 23, 0.95); position: sticky; top: 0; z-index: 100; }
-        .nav { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
-        .logo { font-family: var(--font-mono); font-size: 1.25rem; font-weight: 700; color: var(--text-main); text-decoration: none; display: flex; align-items: center; gap: 8px; }
-        .logo span { color: var(--accent); }
-        .nav-right { display: flex; align-items: center; gap: 16px; }
-        .back-link { color: var(--accent-blue); text-decoration: none; font-size: 0.9rem; font-weight: 600; }
-        .lang-switch { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
-        .lang-btn { background: var(--bg-secondary); color: var(--text-muted); border: none; padding: 4px 10px; font-size: 0.8rem; font-weight: 600; cursor: pointer; font-family: var(--font-mono); }
+        .nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+        .back-link { color: var(--accent-blue); text-decoration: none; font-weight: 600; font-size: 0.95rem; }
+        .back-link:hover { text-decoration: underline; }
+        .lang-switch { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: var(--bg-secondary); }
+        .lang-btn { background: transparent; border: none; color: var(--text-muted); padding: 5px 11px; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
         .lang-btn.active { background: var(--accent-blue); color: #0d1117; }
         main { padding: 48px 0 64px; }
         h1 { font-size: 2rem; margin-bottom: 12px; }
-        .subtitle { color: var(--text-muted); font-size: 1.05rem; margin-bottom: 32px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
-        h2 { font-size: 1.4rem; margin: 32px 0 14px; color: var(--accent-blue); }
-        h3 { font-size: 1.1rem; margin: 20px 0 10px; color: var(--text-main); }
-        p { margin-bottom: 14px; color: #c9d1d9; }
-        ul, ol { margin: 0 0 18px 24px; color: #c9d1d9; }
+        .meta { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 32px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+        h2 { font-size: 1.35rem; color: var(--accent); margin: 32px 0 14px; }
+        h3 { font-size: 1.08rem; color: var(--accent-blue); margin: 20px 0 10px; }
+        p { color: var(--text-muted); margin-bottom: 14px; }
+        ul { margin: 0 0 18px 22px; color: var(--text-muted); }
         li { margin-bottom: 8px; }
-        pre { background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 8px; padding: 16px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.86rem; line-height: 1.5; color: #c9d1d9; margin: 14px 0 20px; }
-        code { font-family: var(--font-mono); background: rgba(110, 118, 129, 0.2); padding: 2px 6px; border-radius: 4px; font-size: 0.88em; }
-        .note-box { background: rgba(88, 166, 255, 0.08); border: 1px solid rgba(88, 166, 255, 0.3); border-radius: 8px; padding: 16px 20px; color: var(--text-muted); font-size: 0.92rem; margin: 16px 0; }
-        .note-box strong { color: var(--text-main); }
+        strong { color: var(--text-main); }
+        code { font-family: var(--font-mono); background: var(--bg-secondary); padding: 2px 6px; border-radius: 4px; font-size: 0.88em; color: #c9d1d9; }
+        pre { background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 8px; padding: 16px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.86rem; line-height: 1.5; color: #c9d1d9; margin: 12px 0 20px; }
+        .note-box { background: rgba(88, 166, 255, 0.08); border-left: 3px solid var(--accent-blue); padding: 14px 18px; border-radius: 0 6px 6px 0; color: var(--text-muted); font-size: 0.92rem; margin: 16px 0; }
         .doc-nav { display: flex; justify-content: space-between; margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--border); flex-wrap: wrap; gap: 16px; }
-        .doc-nav a { color: var(--accent-blue); text-decoration: none; font-weight: 600; font-size: 0.95rem; }
-        footer { border-top: 1px solid var(--border); padding: 28px 0; color: var(--text-muted); font-size: 0.88rem; }
-        [data-lang="en"] { display: none; }
-        body.lang-en [data-lang="ru"] { display: none; }
-        body.lang-en [data-lang="en"] { display: block; }
-        body.lang-en span[data-lang="en"], body.lang-en a[data-lang="en"] { display: inline; }
-        span[data-lang="ru"], a[data-lang="ru"] { display: inline; }
+        .doc-nav a { color: var(--accent-blue); text-decoration: none; font-weight: 600; }
+        footer { border-top: 1px solid var(--border); padding: 28px 0; color: var(--text-muted); font-size: 0.88rem; text-align: center; }
     </style>
 </head>
-<body>
+<body class="lang-ru">
+
 <header>
     <div class="container nav">
-        <a href="index.html" class="logo"><span>&gt;_</span> pgcram</a>
-        <div class="nav-right">
-            <a href="index.html" class="back-link" data-lang="ru">← На главную</a>
-            <a href="index.html" class="back-link" data-lang="en">← Back to Home</a>
-            <div class="lang-switch">
-                <button class="lang-btn active" id="btn-ru" onclick="setLang('ru')">RU</button>
-                <button class="lang-btn" id="btn-en" onclick="setLang('en')">EN</button>
-            </div>
+        <a href="index.html" class="back-link" data-lang="ru">&larr; На главную pgcram</a>
+        <a href="index.html" class="back-link" data-lang="en">&larr; Back to pgcram Home</a>
+        <div class="lang-switch">
+            <button class="lang-btn active" id="btn-ru" onclick="setLang('ru')">RU</button>
+            <button class="lang-btn" id="btn-en" onclick="setLang('en')">EN</button>
         </div>
     </div>
 </header>
@@ -64,178 +62,139 @@
 <main class="container">
     <div data-lang="ru">
         <h1>Инструкция по установке и настройке</h1>
-        <p class="subtitle">Развёртывание демонстрационного контейнера из Docker Hub, сборка из исходников и инициализация виртуального блочного устройства pgcram v1.0.0</p>
+        <div class="meta">Программное обеспечение: <strong>pgcram</strong> | Версия: <strong>1.0.0</strong> | Архитектура: <strong>x86_64 (Linux 6.0+)</strong></div>
 
-        <h2>1. Быстрый запуск через Docker Hub (OLTP-стенд)</h2>
-        <p>Для быстрой оценки эффективности уплотнения данных без сборки из исходников доступен готовый контейнер <code>juhnowski/pgcram-pgbench:1.0.0</code>, включающий драйвер <code>pgcram-ublk</code>, утилиту статистики <code>pgcram-cli</code>, СУБД и генератор транзакционной нагрузки <code>pgbench</code>.</p>
-<pre># 1. Загрузите модуль ядра ublk на хост-машине (Linux 6.0+)
-sudo modprobe ublk_drv
+        <h2>1. Быстрое развёртывание через Docker Hub</h2>
+        <p>Перед запуском контейнеров убедитесь, что в ядре хост-машины загружен модуль <code>ublk_drv</code>:</p>
+<pre>sudo modprobe ublk_drv</pre>
 
-# 2. Запустите автоматический стенд из Docker Hub
-docker run --rm -it \
-  --privileged \
-  --ulimit memlock=-1:-1 \
-  -v /dev:/dev \
-  juhnowski/pgcram-pgbench:1.0.0</pre>
+        <h3>Вариант А: Production-движок (juhnowski/pgcram:1.0.0)</h3>
+        <p>Запуск блочного драйвера <code>pgcram-ublk</code> поверх файла-носителя или сырого раздела NVMe:</p>
+<pre>mkdir -p /var/lib/pgcram
+truncate -s 10G /var/lib/pgcram/volume.img
 
-        <h3>Настраиваемые переменные окружения контейнера</h3>
-        <ul>
-            <li><code>SIZE_MB</code> — логический объём виртуального диска в МиБ (по умолчанию: <code>4096</code>).</li>
-            <li><code>PG_SCALE</code> — коэффициент масштабирования тестовой базы <code>pgbench</code> (по умолчанию: <code>20</code>).</li>
-            <li><code>PG_CLIENTS</code> — количество конкурентных клиентских потоков (по умолчанию: <code>8</code>).</li>
-            <li><code>PG_DURATION</code> — длительность нагрузочного тестирования в секундах (по умолчанию: <code>30</code>).</li>
-        </ul>
+docker run -d   --name pgcram-engine   --privileged   --ulimit memlock=-1:-1   -v /dev:/dev   -v /var/lib/pgcram:/var/lib/pgcram   juhnowski/pgcram:1.0.0   --backing /var/lib/pgcram/volume.img --size-mb 10240
+
+# Проверка метрик уплотнения:
+docker exec pgcram-engine pgcram-cli stats --backing /var/lib/pgcram/volume.img</pre>
+
+        <h3>Вариант Б: Интерактивный OLTP-стенд (juhnowski/pgcram-pgbench:1.0.0)</h3>
+        <p>Запуск готового стенда с автоматическим созданием тома <code>/dev/ublkb*</code>, форматированием в <code>ext4</code> и нагрузочным тестом <code>pgbench</code>:</p>
+<pre>docker run --rm -it   --privileged   --ulimit memlock=-1:-1   -v /dev:/dev   juhnowski/pgcram-pgbench:1.0.0</pre>
 
         <div class="note-box">
-            <strong>Особенности запуска в Windows (Docker Desktop / WSL 2):</strong> Стандартное ядро Linux от Microsoft в WSL 2 поставляется без встроенной поддержки <code>ublk</code> (<code>CONFIG_BLK_DEV_UBLK</code>). Для запуска полноценного теста с созданием устройства <code>/dev/ublkb*</code> на Windows подключите кастомное ядро WSL 2, собранное с параметром <code>CONFIG_BLK_DEV_UBLK=y</code>, через конфигурационный файл <code>C:\Users\&lt;User&gt;\.wslconfig</code>.
+            <strong>Примечание для Windows / WSL 2:</strong> Стандартное ядро Linux в Docker Desktop собрано без опции <code>CONFIG_BLK_DEV_UBLK</code>. Для работы виртуальных блочных устройств на Windows подключите кастомное ядро WSL 2 (<code>bzImage</code>) с <code>CONFIG_BLK_DEV_UBLK=y</code> через файл <code>.wslconfig</code>.
         </div>
 
-        <h2>2. Подготовка хост-системы Linux (для ручной установки)</h2>
-        <p>Для работы программного комплекса в среде Linux требуется ядро версии <strong>6.0 или выше</strong> с активированным драйвером <code>ublk_drv</code> и увеличенным лимитом блокируемой памяти (<code>memlock</code>) для очередей <code>io_uring</code>:</p>
-<pre># Проверка версии ядра и загрузка модуля ublk_drv
-uname -r
-sudo modprobe ublk_drv
-ls -l /dev/ublk-control
-
-# Автоматическая загрузка модуля при старте ОС
-echo "ublk_drv" | sudo tee /etc/modules-load.d/pgcram.conf</pre>
-
-        <h2>3. Сборка из исходного кода (Cargo или Nix)</h2>
-        <h3>Вариант А: Сборка через Cargo</h3>
-<pre>git clone https://github.com/juhnowski/pgcram.git
+        <h2>2. Сборка из исходного кода (Cargo / Nix)</h2>
+<pre># Сборка через Cargo:
+git clone https://github.com/juhnowski/pgcram.git
 cd pgcram
 cargo build --release --workspace --bins
-sudo install -m 0755 target/release/pgcram-ublk /usr/local/bin/
-sudo install -m 0755 target/release/pgcram-cli /usr/local/bin/</pre>
 
-        <h3>Вариант Б: Декларативная сборка через Nix Flakes</h3>
-<pre># Сборка бинарных файлов pgcram-ublk и pgcram-cli
-nix build .#default
+# Или декларативная сборка через Nix Flakes:
+nix build .#default    # бинарники pgcram-ublk и pgcram-cli
+nix build .#docker     # production OCI-образ
+nix build .#pg-bench   # тестовый OLTP OCI-образ</pre>
 
-# Сборка чистого OCI/Docker-образа и демонстрационного стенда
-nix build .#docker
-nix build .#pg-bench</pre>
+        <h2>3. Ручная инициализация и монтирование тома</h2>
+        <p>При форматировании нового разреженного файла-носителя используйте флаг <code>-E nodiscard</code> для ускорения инициализации файловой системы:</p>
+<pre>sudo modprobe ublk_drv
+truncate -s 10G /var/lib/pgcram/volume.img
 
-        <h2>4. Инициализация и монтирование виртуального диска</h2>
-<pre># 1. Создайте файл-носитель (или используйте сырой раздел NVMe /dev/nvme0n1p1)
-sudo mkdir -p /var/lib/pgcram
-sudo truncate -s 10G /var/lib/pgcram/backing.img
+# Запуск драйвера в фоновом режиме (автовыбор свободного ID устройства)
+sudo ./target/release/pgcram-ublk --backing /var/lib/pgcram/volume.img --size-mb 10240 &amp;
 
-# 2. Запустите драйвер pgcram-ublk (автовыбор свободного устройства /dev/ublkb*)
-sudo pgcram-ublk --backing /var/lib/pgcram/backing.img --size-mb 10240 &amp;
-
-# 3. Отформатируйте созданный том (с флагом -E nodiscard для быстрого старта) и смонтируйте
+# Форматирование и монтирование созданного диска /dev/ublkb0
 sudo mkfs.ext4 -F -E nodiscard /dev/ublkb0
 sudo mkdir -p /mnt/pgcram
 sudo mount /dev/ublkb0 /mnt/pgcram
 
-# 4. Проверьте статистику дедупликации и сжатия
-sudo pgcram-cli stats --backing /var/lib/pgcram/backing.img</pre>
+# Просмотр статистики дедупликации и сжатия
+sudo ./target/release/pgcram-cli stats --backing /var/lib/pgcram/volume.img</pre>
     </div>
 
     <div data-lang="en">
         <h1>Installation &amp; Quick Start Guide</h1>
-        <p class="subtitle">Docker Hub benchmark container deployment, building from source, and virtual block device initialization for pgcram v1.0.0</p>
+        <div class="meta">Software: <strong>pgcram</strong> | Version: <strong>1.0.0</strong> | Architecture: <strong>x86_64 (Linux 6.0+)</strong></div>
 
-        <h2>1. 1-Command Evaluation via Docker Hub</h2>
-        <p>To benchmark real-time data reduction without building from source, use the official demonstration container <code>juhnowski/pgcram-pgbench:1.0.0</code>, which bundles <code>pgcram-ublk</code>, <code>pgcram-cli</code>, a database engine, and the <code>pgbench</code> OLTP workload generator.</p>
-<pre># 1. Load the ublk kernel module on the host (Linux 6.0+)
-sudo modprobe ublk_drv
+        <h2>1. Quick Deployment via Docker Hub</h2>
+        <p>Before running the containers, ensure the Linux host kernel has the <code>ublk_drv</code> module loaded:</p>
+<pre>sudo modprobe ublk_drv</pre>
 
-# 2. Launch the automated benchmark container from Docker Hub
-docker run --rm -it \
-  --privileged \
-  --ulimit memlock=-1:-1 \
-  -v /dev:/dev \
-  juhnowski/pgcram-pgbench:1.0.0</pre>
+        <h3>Option A: Production Block Engine (juhnowski/pgcram:1.0.0)</h3>
+        <p>Run the <code>pgcram-ublk</code> daemon over a backing file or raw NVMe partition:</p>
+<pre>mkdir -p /var/lib/pgcram
+truncate -s 10G /var/lib/pgcram/volume.img
 
-        <h3>Customizable Environment Variables</h3>
-        <ul>
-            <li><code>SIZE_MB</code> — Logical virtual block device capacity in MiB (default: <code>4096</code>).</li>
-            <li><code>PG_SCALE</code> — Benchmark database scale factor (default: <code>20</code>).</li>
-            <li><code>PG_CLIENTS</code> — Concurrent client threads (default: <code>8</code>).</li>
-            <li><code>PG_DURATION</code> — Benchmark execution time in seconds (default: <code>30</code>).</li>
-        </ul>
+docker run -d   --name pgcram-engine   --privileged   --ulimit memlock=-1:-1   -v /dev:/dev   -v /var/lib/pgcram:/var/lib/pgcram   juhnowski/pgcram:1.0.0   --backing /var/lib/pgcram/volume.img --size-mb 10240
+
+# Inspect storage efficiency metrics:
+docker exec pgcram-engine pgcram-cli stats --backing /var/lib/pgcram/volume.img</pre>
+
+        <h3>Option B: Interactive OLTP Sandbox (juhnowski/pgcram-pgbench:1.0.0)</h3>
+        <p>Run an automated benchmark container that provisions <code>/dev/ublkb*</code>, formats <code>ext4</code>, executes <code>pgbench</code>, and prints data reduction telemetry:</p>
+<pre>docker run --rm -it   --privileged   --ulimit memlock=-1:-1   -v /dev:/dev   juhnowski/pgcram-pgbench:1.0.0</pre>
 
         <div class="note-box">
-            <strong>Windows (Docker Desktop / WSL 2) Note:</strong> The default Microsoft WSL 2 kernel is built without <code>CONFIG_BLK_DEV_UBLK</code>. To execute the full block device benchmark on Windows, attach a custom WSL 2 kernel compiled with <code>CONFIG_BLK_DEV_UBLK=y</code> via <code>C:\Users\&lt;User&gt;\.wslconfig</code>.
+            <strong>Note for Windows / WSL 2 Users:</strong> The default Microsoft WSL 2 kernel in Docker Desktop is compiled without <code>CONFIG_BLK_DEV_UBLK</code>. To run full block device tests on Windows, attach a custom WSL 2 kernel (<code>bzImage</code>) compiled with <code>CONFIG_BLK_DEV_UBLK=y</code> via <code>.wslconfig</code>.
         </div>
 
-        <h2>2. Host Kernel Preparation (Linux 6.0+)</h2>
-        <p>Running <strong>pgcram</strong> natively requires Linux kernel <strong>6.0 or newer</strong> with the <code>ublk_drv</code> module enabled and sufficient locked memory limits (<code>memlock</code>) for <code>io_uring</code> rings:</p>
-<pre># Verify kernel version and load ublk_drv
-uname -r
-sudo modprobe ublk_drv
-ls -l /dev/ublk-control
-
-# Persist module loading across reboots
-echo "ublk_drv" | sudo tee /etc/modules-load.d/pgcram.conf</pre>
-
-        <h2>3. Building from Source (Cargo or Nix)</h2>
-        <h3>Option A: Build with Cargo</h3>
-<pre>git clone https://github.com/juhnowski/pgcram.git
+        <h2>2. Building from Source (Cargo / Nix)</h2>
+<pre># Build with Cargo:
+git clone https://github.com/juhnowski/pgcram.git
 cd pgcram
 cargo build --release --workspace --bins
-sudo install -m 0755 target/release/pgcram-ublk /usr/local/bin/
-sudo install -m 0755 target/release/pgcram-cli /usr/local/bin/</pre>
 
-        <h3>Option B: Declarative Build with Nix Flakes</h3>
-<pre># Build release binaries (pgcram-ublk &amp; pgcram-cli)
-nix build .#default
+# Or declarative build via Nix Flakes:
+nix build .#default    # pgcram-ublk and pgcram-cli binaries
+nix build .#docker     # production OCI image
+nix build .#pg-bench   # OLTP benchmark OCI image</pre>
 
-# Build OCI/Docker images declaratively
-nix build .#docker
-nix build .#pg-bench</pre>
+        <h2>3. Manual Volume Initialization &amp; Mounting</h2>
+        <p>When formatting a freshly allocated sparse backing file, pass <code>-E nodiscard</code> to accelerate filesystem creation:</p>
+<pre>sudo modprobe ublk_drv
+truncate -s 10G /var/lib/pgcram/volume.img
 
-        <h2>4. Virtual Volume Initialization &amp; Mounting</h2>
-<pre># 1. Create a backing image (or target a raw NVMe partition such as /dev/nvme0n1p1)
-sudo mkdir -p /var/lib/pgcram
-sudo truncate -s 10G /var/lib/pgcram/backing.img
+# Start the driver in background (auto-assigns free device ID)
+sudo ./target/release/pgcram-ublk --backing /var/lib/pgcram/volume.img --size-mb 10240 &amp;
 
-# 2. Start the pgcram-ublk driver (auto-selects free /dev/ublkb* ID)
-sudo pgcram-ublk --backing /var/lib/pgcram/backing.img --size-mb 10240 &amp;
-
-# 3. Format the block device (using -E nodiscard for instant initialization) and mount
+# Format and mount the created device /dev/ublkb0
 sudo mkfs.ext4 -F -E nodiscard /dev/ublkb0
 sudo mkdir -p /mnt/pgcram
 sudo mount /dev/ublkb0 /mnt/pgcram
 
-# 4. Inspect deduplication and compression metrics
-sudo pgcram-cli stats --backing /var/lib/pgcram/backing.img</pre>
+# View deduplication and compression telemetry
+sudo ./target/release/pgcram-cli stats --backing /var/lib/pgcram/volume.img</pre>
     </div>
 
     <div class="doc-nav">
-        <a href="description.html" data-lang="ru">← Описание характеристик</a>
-        <a href="description.html" data-lang="en">← Functional Overview</a>
-        <a href="admin_manual.html" data-lang="ru">Руководство администратора →</a>
-        <a href="admin_manual.html" data-lang="en">Administrator Manual →</a>
+        <a href="description.html" data-lang="ru">&larr; Описание характеристик</a>
+        <a href="admin_manual.html" data-lang="ru">Руководство администратора &rarr;</a>
+        <a href="description.html" data-lang="en">&larr; Functional Description</a>
+        <a href="admin_manual.html" data-lang="en">Administrator Manual &rarr;</a>
     </div>
 </main>
 
 <footer>
     <div class="container">
-        <span data-lang="ru">&copy; 2026 Юхновский Илья Александрович. Программа для ЭВМ «pgcram» (v1.0.0).</span>
-        <span data-lang="en">&copy; 2026 Ilya Aleksandrovich Yukhnovsky. pgcram Virtual Block Engine (v1.0.0).</span>
+        <span data-lang="ru">&copy; 2026 Юхновский Илья Александрович. Все права защищены.</span>
+        <span data-lang="en">&copy; 2026 Ilya Aleksandrovich Iukhnovskii. All rights reserved.</span>
     </div>
 </footer>
 
 <script>
     function setLang(lang) {
-        if (lang === 'en') {
-            document.body.classList.add('lang-en');
-            document.getElementById('btn-en').classList.add('active');
-            document.getElementById('btn-ru').classList.remove('active');
-        } else {
-            document.body.classList.remove('lang-en');
-            document.getElementById('btn-ru').classList.add('active');
-            document.getElementById('btn-en').classList.remove('active');
-        }
+        document.body.className = 'lang-' + lang;
+        document.documentElement.lang = lang;
+        document.getElementById('btn-ru').classList.toggle('active', lang === 'ru');
+        document.getElementById('btn-en').classList.toggle('active', lang === 'en');
         localStorage.setItem('pgcram_lang', lang);
     }
     (function() {
         const saved = localStorage.getItem('pgcram_lang');
-        if (saved) { setLang(saved); }
-        else if (navigator.language && !navigator.language.toLowerCase().startsWith('ru')) { setLang('en'); }
+        if (saved === 'en' || saved === 'ru') setLang(saved);
+        else if (navigator.language && !navigator.language.toLowerCase().startsWith('ru')) setLang('en');
     })();
 </script>
 </body>

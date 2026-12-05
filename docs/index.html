@@ -19,11 +19,7 @@
             --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
             background-color: var(--bg-primary);
@@ -32,76 +28,33 @@
             line-height: 1.6;
         }
 
-        .container {
-            max-width: 1080px;
-            margin: 0 auto;
-            padding: 0 24px;
-        }
-
-        /* Language visibility rules */
-        [data-lang] {
-            display: none;
-        }
-
-        body.lang-ru [data-lang="ru"] {
-            display: block;
-        }
-        body.lang-en [data-lang="en"] {
-            display: block;
-        }
-
-        body.lang-ru span[data-lang="ru"],
-        body.lang-ru a[data-lang="ru"],
-        body.lang-ru em[data-lang="ru"],
-        body.lang-ru code[data-lang="ru"],
-        body.lang-ru strong[data-lang="ru"] {
-            display: inline;
-        }
-
-        body.lang-en span[data-lang="en"],
-        body.lang-en a[data-lang="en"],
-        body.lang-en em[data-lang="en"],
-        body.lang-en code[data-lang="en"],
-        body.lang-en strong[data-lang="en"] {
-            display: inline;
-        }
+        /* Language visibility rules preserving table layout */
+        body.lang-ru [data-lang="en"] { display: none !important; }
+        body.lang-en [data-lang="ru"] { display: none !important; }
 
         body.lang-ru th[data-lang="ru"],
-        body.lang-ru td[data-lang="ru"] {
-            display: table-cell;
-        }
-
+        body.lang-ru td[data-lang="ru"],
         body.lang-en th[data-lang="en"],
         body.lang-en td[data-lang="en"] {
-            display: table-cell;
+            display: table-cell !important;
         }
 
-        body.lang-ru tr[data-lang="ru"],
-        body.lang-en tr[data-lang="en"] {
-            display: table-row;
-        }
+        .container { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
 
-        /* Header */
         header {
             border-bottom: 1px solid var(--border);
-            padding: 20px 0;
-            background: rgba(13, 17, 23, 0.95);
+            padding: 18px 0;
+            background: rgba(13, 17, 23, 0.94);
             position: sticky;
             top: 0;
             z-index: 100;
         }
 
-        .nav {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 16px;
-        }
+        .nav { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
 
         .logo {
             font-family: var(--font-mono);
-            font-size: 1.4rem;
+            font-size: 1.35rem;
             font-weight: 700;
             color: var(--text-main);
             text-decoration: none;
@@ -110,9 +63,7 @@
             gap: 10px;
         }
 
-        .logo span.prompt {
-            color: var(--accent);
-        }
+        .logo span.prompt { color: var(--accent); }
 
         .badge {
             font-size: 0.75rem;
@@ -123,220 +74,81 @@
             border: 1px solid rgba(88, 166, 255, 0.4);
         }
 
-        .nav-right {
-            display: flex;
-            align-items: center;
-            gap: 24px;
-            flex-wrap: wrap;
-        }
-
-        .nav-links {
-            display: flex;
-            gap: 20px;
-            flex-wrap: wrap;
-        }
-
-        .nav-links a {
-            color: var(--text-muted);
-            text-decoration: none;
-            font-size: 0.95rem;
-            transition: color 0.2s;
-        }
-
-        .nav-links a:hover {
-            color: var(--text-main);
-        }
+        .nav-right { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+        .nav-links { display: flex; gap: 18px; flex-wrap: wrap; }
+        .nav-links a { color: var(--text-muted); text-decoration: none; font-size: 0.92rem; transition: color 0.2s; }
+        .nav-links a:hover { color: var(--text-main); }
 
         .lang-switch {
-            display: flex;
+            display: inline-flex;
             border: 1px solid var(--border);
             border-radius: 6px;
             overflow: hidden;
+            background: var(--bg-secondary);
         }
 
         .lang-btn {
-            background: var(--bg-secondary);
-            color: var(--text-muted);
+            background: transparent;
             border: none;
-            padding: 5px 10px;
-            font-size: 0.8rem;
+            color: var(--text-muted);
+            padding: 5px 11px;
+            font-size: 0.82rem;
             font-weight: 600;
             cursor: pointer;
             transition: all 0.2s;
         }
 
-        .lang-btn.active {
-            background: var(--accent-blue);
-            color: #0d1117;
-        }
+        .lang-btn.active { background: var(--accent-blue); color: #0d1117; }
 
-        /* Hero */
-        .hero {
-            padding: 72px 0 56px;
-            border-bottom: 1px solid var(--border);
-        }
+        .hero { padding: 68px 0 54px; border-bottom: 1px solid var(--border); }
+        .hero h1 { font-size: 2.5rem; line-height: 1.2; margin-bottom: 20px; max-width: 840px; }
+        .hero h1 em { font-style: normal; color: var(--accent); }
+        .hero p { font-size: 1.12rem; color: var(--text-muted); max-width: 780px; margin-bottom: 30px; }
 
-        .hero h1 {
-            font-size: 2.5rem;
-            line-height: 1.2;
-            margin-bottom: 20px;
-            max-width: 840px;
-        }
-
-        .hero h1 em {
-            font-style: normal;
-            color: var(--accent);
-        }
-
-        .hero p {
-            font-size: 1.15rem;
-            color: var(--text-muted);
-            max-width: 780px;
-            margin-bottom: 32px;
-        }
-
-        .cta-group {
-            display: flex;
-            gap: 16px;
-            flex-wrap: wrap;
-        }
-
+        .cta-group { display: flex; gap: 14px; flex-wrap: wrap; }
         .btn {
             display: inline-block;
-            padding: 12px 24px;
+            padding: 11px 22px;
             border-radius: 6px;
             font-weight: 600;
             text-decoration: none;
             font-size: 0.95rem;
-            transition: all 0.2s;
+            transition: opacity 0.2s, border-color 0.2s;
         }
+        .btn-primary { background: var(--accent); color: #0d1117; }
+        .btn-primary:hover { opacity: 0.9; }
+        .btn-secondary { background: var(--bg-secondary); color: var(--text-main); border: 1px solid var(--border); }
+        .btn-secondary:hover { border-color: var(--text-muted); }
 
-        .btn-primary {
-            background: var(--accent);
-            color: #0d1117;
-        }
+        .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin-top: 44px; }
+        .metric-card { background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 8px; padding: 20px; }
+        .metric-val { font-family: var(--font-mono); font-size: 1.75rem; font-weight: 700; color: var(--accent-green); margin-bottom: 6px; }
+        .metric-desc { font-size: 0.9rem; color: var(--text-muted); }
 
-        .btn-primary:hover {
-            opacity: 0.9;
-        }
+        section { padding: 52px 0; border-bottom: 1px solid var(--border); }
+        h2 { font-size: 1.75rem; margin-bottom: 22px; }
+        h3.sub { font-size: 1.15rem; margin: 22px 0 10px; color: var(--accent-blue); }
 
-        .btn-secondary {
-            background: var(--bg-secondary);
-            color: var(--text-main);
-            border: 1px solid var(--border);
-        }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; }
+        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 22px; }
 
-        .btn-secondary:hover {
-            border-color: var(--text-muted);
-        }
+        .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 24px; }
+        .card h3 { font-size: 1.12rem; margin-bottom: 10px; color: var(--accent-blue); }
+        .card p { color: var(--text-muted); font-size: 0.94rem; margin-bottom: 12px; }
+        .card a.doc-link { color: var(--accent); text-decoration: none; font-weight: 600; font-size: 0.9rem; }
+        .card a.doc-link:hover { text-decoration: underline; }
 
-        /* Metrics */
-        .metrics {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 20px;
-            margin-top: 48px;
-        }
-
-        .metric-card {
-            background: var(--bg-secondary);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 20px;
-        }
-
-        .metric-val {
-            font-family: var(--font-mono);
-            font-size: 1.7rem;
-            font-weight: 700;
-            color: var(--accent-green);
-            margin-bottom: 6px;
-        }
-
-        .metric-desc {
-            font-size: 0.9rem;
-            color: var(--text-muted);
-        }
-
-        /* Sections */
-        section {
-            padding: 56px 0;
-            border-bottom: 1px solid var(--border);
-        }
-
-        h2 {
-            font-size: 1.8rem;
-            margin-bottom: 24px;
-        }
-
-        .grid-3 {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 24px;
-        }
-
-        .grid-2 {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-            gap: 24px;
-        }
-
-        .card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 24px;
-        }
-
-        .card h3 {
-            font-size: 1.15rem;
-            margin-bottom: 12px;
-            color: var(--accent-blue);
-        }
-
-        .card p {
-            color: var(--text-muted);
-            font-size: 0.95rem;
-        }
-
-        .doc-link {
-            display: inline-block;
-            margin-top: 14px;
-            color: var(--accent-blue);
-            text-decoration: none;
-            font-weight: 600;
-            font-size: 0.9rem;
-        }
-
-        .doc-link:hover {
-            text-decoration: underline;
-        }
-
-        /* Architecture & Code */
         pre {
             background: var(--bg-secondary);
             border: 1px solid var(--border);
             border-radius: 8px;
-            padding: 20px;
+            padding: 18px;
             overflow-x: auto;
             font-family: var(--font-mono);
-            font-size: 0.88rem;
+            font-size: 0.86rem;
             line-height: 1.5;
             color: #c9d1d9;
             margin-bottom: 16px;
-        }
-
-        code {
-            font-family: var(--font-mono);
-            background: rgba(110, 118, 129, 0.2);
-            padding: 2px 6px;
-            border-radius: 4px;
-            font-size: 0.88em;
-        }
-
-        pre code {
-            background: transparent;
-            padding: 0;
         }
 
         .note-box {
@@ -344,88 +156,38 @@
             border-left: 3px solid var(--accent-blue);
             padding: 14px 18px;
             border-radius: 0 6px 6px 0;
-            font-size: 0.92rem;
             color: var(--text-muted);
-            margin-top: 16px;
-        }
-
-        /* Table for Licensing & Compliance */
-        .table-wrapper {
-            overflow-x: auto;
+            font-size: 0.92rem;
             margin-top: 16px;
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
+            table-layout: fixed;
+            margin-top: 16px;
             background: var(--bg-secondary);
             border-radius: 8px;
             overflow: hidden;
-            table-layout: fixed;
         }
-
         th, td {
-            padding: 14px 18px;
+            padding: 14px 16px;
             text-align: left;
             border-bottom: 1px solid var(--border);
-            font-size: 0.95rem;
-            vertical-align: top;
+            font-size: 0.94rem;
             word-wrap: break-word;
+            vertical-align: top;
         }
+        th { background: var(--bg-card); color: var(--text-main); font-weight: 600; }
+        td { color: var(--text-muted); }
+        .highlight { color: var(--text-main); font-weight: 500; }
 
-        th:nth-child(1), td:nth-child(1) { width: 28%; }
-        th:nth-child(2), td:nth-child(2) { width: 27%; }
-        th:nth-child(3), td:nth-child(3) { width: 45%; }
+        footer { padding: 36px 0; color: var(--text-muted); font-size: 0.88rem; }
+        .footer-grid { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 20px; }
 
-        th {
-            background: var(--bg-card);
-            color: var(--text-main);
-            font-weight: 600;
-        }
-
-        td {
-            color: var(--text-muted);
-        }
-
-        .highlight {
-            color: var(--text-main);
-            font-weight: 500;
-        }
-
-        /* Footer */
-        footer {
-            padding: 40px 0;
-            color: var(--text-muted);
-            font-size: 0.9rem;
-        }
-
-        .footer-grid {
-            display: flex;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 24px;
-        }
-
-        .footer-links {
-            display: flex;
-            gap: 20px;
-        }
-
-        .footer-links a {
-            color: var(--accent-blue);
-            text-decoration: none;
-        }
-
-        .footer-links a:hover {
-            text-decoration: underline;
-        }
-
-        @media (max-width: 768px) {
-            .hero h1 { font-size: 1.9rem; }
+        @media (max-width: 720px) {
+            .hero h1 { font-size: 1.85rem; }
             table { table-layout: auto; }
-            th:nth-child(1), td:nth-child(1),
-            th:nth-child(2), td:nth-child(2),
-            th:nth-child(3), td:nth-child(3) { width: auto; }
         }
     </style>
 </head>
@@ -435,12 +197,19 @@
     <div class="container nav">
         <a href="index.html" class="logo"><span class="prompt">&gt;_</span> pgcram <span class="badge">v1.0.0</span></a>
         <div class="nav-right">
-            <nav class="nav-links">
-                <a href="#features"><span data-lang="ru">Возможности</span><span data-lang="en">Features</span></a>
-                <a href="#docker"><span data-lang="ru">Docker Hub</span><span data-lang="en">Docker Hub</span></a>
-                <a href="#architecture"><span data-lang="ru">Архитектура</span><span data-lang="en">Architecture</span></a>
-                <a href="#licensing"><span data-lang="ru">Лицензирование</span><span data-lang="en">Licensing</span></a>
-                <a href="#docs"><span data-lang="ru">Документация</span><span data-lang="en">Docs</span></a>
+            <nav class="nav-links" data-lang="ru">
+                <a href="#features">Возможности</a>
+                <a href="#dockerhub">Docker Hub</a>
+                <a href="#quickstart">Сборка</a>
+                <a href="#licensing">Лицензирование</a>
+                <a href="#docs">Документация</a>
+            </nav>
+            <nav class="nav-links" data-lang="en">
+                <a href="#features">Features</a>
+                <a href="#dockerhub">Docker Hub</a>
+                <a href="#quickstart">Build</a>
+                <a href="#licensing">Licensing</a>
+                <a href="#docs">Docs</a>
             </nav>
             <div class="lang-switch">
                 <button class="lang-btn active" id="btn-ru" onclick="setLang('ru')">RU</button>
@@ -453,51 +222,50 @@
 <main>
     <section class="hero">
         <div class="container">
-            <h1 data-lang="ru">Прозрачное блочное уплотнение данных на <em>Rust</em> для СУБД и СХД</h1>
-            <h1 data-lang="en">Transparent Inline Block Data Reduction in <em>Rust</em> for Databases &amp; Storage</h1>
+            <div data-lang="ru">
+                <h1>Прозрачное блочное уплотнение данных на <em>Rust</em> для СУБД и СХД</h1>
+                <p>
+                    <strong>pgcram</strong> — высокопроизводительный программный комплекс в пространстве пользователя Linux (<code>ublk</code> / <code>io_uring</code>), обеспечивающий потоковую дедупликацию BLAKE3, сжатие Zstd/LZ4 и мгновенные Copy-on-Write снимки без изменения кода баз данных.
+                </p>
+                <div class="cta-group">
+                    <a href="https://github.com/juhnowski/pgcram" class="btn btn-primary" target="_blank">Открыть на GitHub</a>
+                    <a href="#dockerhub" class="btn btn-secondary">Запустить из Docker Hub</a>
+                    <a href="#docs" class="btn btn-secondary">Документация</a>
+                </div>
+            </div>
 
-            <p data-lang="ru">
-                <strong>pgcram</strong> — высокопроизводительный программный комплекс в пространстве пользователя Linux (<code>ublk</code> / <code>io_uring</code>), обеспечивающий потоковую дедупликацию BLAKE3, сжатие Zstd/LZ4 и мгновенные Copy-on-Write снимки без изменения кода баз данных.
-            </p>
-            <p data-lang="en">
-                <strong>pgcram</strong> is a high-performance Linux userspace virtual block device engine (<code>ublk</code> / <code>io_uring</code>) providing real-time inline BLAKE3 deduplication, Zstd/LZ4 compression, and instant Copy-on-Write snapshots with zero database code changes.
-            </p>
-
-            <div class="cta-group">
-                <a href="#docker" class="btn btn-primary">
-                    <span data-lang="ru">Запустить тест в Docker</span>
-                    <span data-lang="en">Run Docker Benchmark</span>
-                </a>
-                <a href="https://github.com/juhnowski/pgcram" class="btn btn-secondary" target="_blank">
-                    <span data-lang="ru">Репозиторий GitHub</span>
-                    <span data-lang="en">GitHub Repository</span>
-                </a>
-                <a href="#docs" class="btn btn-secondary">
-                    <span data-lang="ru">Документация</span>
-                    <span data-lang="en">Documentation</span>
-                </a>
+            <div data-lang="en">
+                <h1>Transparent Block Data Reduction in <em>Rust</em> for Databases &amp; Storage Systems</h1>
+                <p>
+                    <strong>pgcram</strong> is a high-performance Linux userspace block engine (<code>ublk</code> / <code>io_uring</code>) delivering real-time inline BLAKE3 deduplication, Zstd/LZ4 streaming compression, and instant Copy-on-Write snapshots with zero database code changes.
+                </p>
+                <div class="cta-group">
+                    <a href="https://github.com/juhnowski/pgcram" class="btn btn-primary" target="_blank">View on GitHub</a>
+                    <a href="#dockerhub" class="btn btn-secondary">Run via Docker Hub</a>
+                    <a href="#docs" class="btn btn-secondary">Documentation</a>
+                </div>
             </div>
 
             <div class="metrics">
                 <div class="metric-card">
                     <div class="metric-val">420k IOPS</div>
-                    <div class="metric-desc" data-lang="ru">Случайная запись 4K со средней задержкой ~1.8 мкс в режиме single-thread</div>
-                    <div class="metric-desc" data-lang="en">4K random write throughput with ~1.8 &micro;s average latency (single-thread)</div>
+                    <div class="metric-desc" data-lang="ru">Производительность случайной записи 4K (средняя задержка ~1.8 мкс)</div>
+                    <div class="metric-desc" data-lang="en">4K random write throughput (~1.8 &mu;s average latency)</div>
                 </div>
                 <div class="metric-card">
-                    <div class="metric-val">↓ WAF</div>
+                    <div class="metric-val">&darr; WAF</div>
                     <div class="metric-desc" data-lang="ru">Кратное снижение коэффициента усиления записи и износа NVMe</div>
-                    <div class="metric-desc" data-lang="en">Drastic reduction in Write Amplification Factor (WAF) &amp; NVMe wear</div>
+                    <div class="metric-desc" data-lang="en">Substantial reduction in Write Amplification Factor &amp; NVMe wear</div>
                 </div>
                 <div class="metric-card">
                     <div class="metric-val">0 строк</div>
-                    <div class="metric-desc" data-lang="ru">Изменений в исходном коде СУБД — работает как диск <code>/dev/ublkb*</code></div>
-                    <div class="metric-desc" data-lang="en">Zero database code changes — exposed as standard <code>/dev/ublkb*</code> block device</div>
+                    <div class="metric-desc" data-lang="ru">Изменений в коде СУБД — работает как стандартный том <code>/dev/ublkb*</code></div>
+                    <div class="metric-desc" data-lang="en">Zero database modifications — exposes standard <code>/dev/ublkb*</code> devices</div>
                 </div>
                 <div class="metric-card">
                     <div class="metric-val">TLA+</div>
                     <div class="metric-desc" data-lang="ru">Формально верифицированные инварианты управления экстентами</div>
-                    <div class="metric-desc" data-lang="en">Formally verified extent management &amp; crash-consistency invariants</div>
+                    <div class="metric-desc" data-lang="en">Formally verified extent allocation &amp; crash-consistency invariants</div>
                 </div>
             </div>
         </div>
@@ -507,81 +275,115 @@
         <div class="container">
             <h2 data-lang="ru">Ключевые функциональные характеристики</h2>
             <h2 data-lang="en">Key Functional Capabilities</h2>
-
             <div class="grid-3">
                 <div class="card">
-                    <h3><span data-lang="ru">Инлайн-дедупликация BLAKE3</span><span data-lang="en">Inline BLAKE3 Deduplication</span></h3>
-                    <p data-lang="ru">Вычисление криптографических хэшей на лету перед записью блоков на физический накопитель. Исключает дублирование страниц данных, журналов и резервных копий на уровне блочного тома.</p>
-                    <p data-lang="en">Computes cryptographic hashes on the fly prior to physical disk writes, eliminating duplicate database pages, WAL records, and backups at the block volume level.</p>
+                    <h3 data-lang="ru">Инлайн-дедупликация BLAKE3</h3>
+                    <h3 data-lang="en">Inline BLAKE3 Deduplication</h3>
+                    <p data-lang="ru">Вычисление криптографических хэшей на лету перед записью блоков на накопитель. Исключает дублирование страниц данных, WAL-журналов и резервных копий.</p>
+                    <p data-lang="en">Computes cryptographic hashes on the fly prior to physical writes, eliminating duplicate database pages, write-ahead logs, and backup blocks.</p>
                 </div>
                 <div class="card">
-                    <h3><span data-lang="ru">Потоковое сжатие Zstd и LZ4</span><span data-lang="en">Real-Time Zstd &amp; LZ4 Compression</span></h3>
-                    <p data-lang="ru">Адаптивное сжатие экстентов с минимальными микросекундными задержками. Оптимизировано для работы поверх современных твердотельных накопителей NVMe и распределённых СХД.</p>
-                    <p data-lang="en">Adaptive extent compression with sub-10 microsecond latency overhead, engineered for modern NVMe SSDs and enterprise storage arrays.</p>
+                    <h3 data-lang="ru">Потоковое сжатие Zstd и LZ4</h3>
+                    <h3 data-lang="en">Zstd &amp; LZ4 Stream Compression</h3>
+                    <p data-lang="ru">Адаптивное сжатие экстентов с микросекундными задержками без деградации случайного ввода-вывода на современных NVMe SSD.</p>
+                    <p data-lang="en">Low-latency adaptive extent compression preserving high random I/O throughput on modern NVMe SSDs.</p>
                 </div>
                 <div class="card">
-                    <h3><span data-lang="ru">Zero-Copy Data Path на Rust</span><span data-lang="en">Zero-Copy Rust Data Plane</span></h3>
-                    <p data-lang="ru">Реализация критического пути данных без пауз сборщика мусора (GC) с прямым взаимодействием с подсистемой ввода-вывода ядра Linux через <code>io_uring</code> и <code>ublk</code>.</p>
-                    <p data-lang="en">Garbage-collection-free critical data path written in Rust, communicating directly with the Linux kernel I/O subsystem via <code>io_uring</code> and <code>ublk</code>.</p>
+                    <h3 data-lang="ru">Zero-Copy Data Path на Rust</h3>
+                    <h3 data-lang="en">Zero-Copy Data Path in Rust</h3>
+                    <p data-lang="ru">Реализация критического пути данных без пауз сборщика мусора (GC) с прямым обменом очередями через <code>io_uring</code> и <code>ublk</code>.</p>
+                    <p data-lang="en">Critical I/O plane implemented without GC pauses, communicating directly with the Linux kernel block layer via <code>io_uring</code> and <code>ublk</code>.</p>
                 </div>
                 <div class="card">
-                    <h3><span data-lang="ru">Мгновенные CoW-снимки</span><span data-lang="en">Instant Copy-on-Write Snapshots</span></h3>
-                    <p data-lang="ru">Создание клонированных томов и резервных копий многотерабайтных баз данных за миллисекунды по механизму Copy-on-Write без физического копирования данных.</p>
-                    <p data-lang="en">Creates thin clones and point-in-time backups of multi-terabyte databases in milliseconds using Copy-on-Write metadata references.</p>
+                    <h3 data-lang="ru">Мгновенные CoW-снимки</h3>
+                    <h3 data-lang="en">Instant CoW Snapshots</h3>
+                    <p data-lang="ru">Создание клонированных томов и резервных копий многотерабайтных баз данных за миллисекунды по механизму Copy-on-Write.</p>
+                    <p data-lang="en">Point-in-time clones and snapshots of multi-terabyte volumes within milliseconds without physical data copying.</p>
                 </div>
                 <div class="card">
-                    <h3><span data-lang="ru">Совместимость с отечественными ОС</span><span data-lang="en">Enterprise Linux Compatibility</span></h3>
-                    <p data-lang="ru">Функционирует в среде современных дистрибутивов Linux (ядро 6.0+, включая Astra Linux, РЕД ОС, Альт, NixOS) с поддержкой архитектуры <code>x86_64</code>.</p>
-                    <p data-lang="en">Runs natively on modern Linux distributions (kernel 6.0+, including Astra Linux, RED OS, Alt Linux, NixOS, Ubuntu/Debian) on <code>x86_64</code>.</p>
+                    <h3 data-lang="ru">Совместимость с российскими ОС</h3>
+                    <h3 data-lang="en">Enterprise Linux Compatibility</h3>
+                    <p data-lang="ru">Функционирует в среде современных дистрибутивов Linux с ядром 6.0+ (включая Astra Linux, РЕД ОС, Альт, NixOS) на архитектуре <code>x86_64</code>.</p>
+                    <p data-lang="en">Runs on modern Linux distributions with kernel 6.0+ (including Astra Linux, RED OS, ALT Linux, NixOS, Debian) on <code>x86_64</code>.</p>
                 </div>
                 <div class="card">
-                    <h3><span data-lang="ru">Гибкая модель внедрения</span><span data-lang="en">Flexible Deployment Models</span></h3>
-                    <p data-lang="ru">Поставляется как самостоятельный программный сервис на узлах СУБД или интегрируется в состав программно-аппаратных комплексов (СХД) поверх RAID-пулов.</p>
-                    <p data-lang="en">Deploys either as a standalone daemon on database nodes or embedded inside SAN/NAS/SDS storage controllers over RAID pools.</p>
+                    <h3 data-lang="ru">Готовые образы Docker Hub</h3>
+                    <h3 data-lang="en">Ready-to-Run Docker Hub Images</h3>
+                    <p data-lang="ru">Доступны два официальных образа: production-движок <code>juhnowski/pgcram</code> и OLTP-песочница <code>juhnowski/pgcram-pgbench</code>.</p>
+                    <p data-lang="en">Available via two official images: production block engine <code>juhnowski/pgcram</code> and OLTP benchmark sandbox <code>juhnowski/pgcram-pgbench</code>.</p>
                 </div>
             </div>
         </div>
     </section>
 
-    <section id="docker">
+    <section id="dockerhub">
         <div class="container">
-            <h2 data-lang="ru">Быстрый тест через Docker Hub (OLTP-стенд)</h2>
-            <h2 data-lang="en">1-Command Evaluation via Docker Hub</h2>
+            <h2 data-lang="ru">Быстрый запуск через Docker Hub</h2>
+            <h2 data-lang="en">Quick Start via Docker Hub</h2>
 
-            <p data-lang="ru" style="color: var(--text-muted); margin-bottom: 16px;">
-                Готовый демонстрационный образ <code>juhnowski/pgcram-pgbench:1.0.0</code> объединяет драйвер <code>pgcram-ublk</code>, утилиту статистики <code>pgcram-cli</code> и кластер СУБД с нагрузочным тестом <code>pgbench</code>. Запустите полный цикл тестирования в одну команду:
+            <p style="color: var(--text-muted); margin-bottom: 16px;" data-lang="ru">
+                Перед запуском любого из контейнеров убедитесь, что на хост-машине Linux (ядро 6.0+) загружен модуль ядра <code>ublk_drv</code> (<code>sudo modprobe ublk_drv</code>).
             </p>
-            <p data-lang="en" style="color: var(--text-muted); margin-bottom: 16px;">
-                The pre-built sandbox image <code>juhnowski/pgcram-pgbench:1.0.0</code> bundles <code>pgcram-ublk</code>, <code>pgcram-cli</code>, and a database instance with <code>pgbench</code>. Run the complete end-to-end OLTP benchmark pipeline in one command:
+            <p style="color: var(--text-muted); margin-bottom: 16px;" data-lang="en">
+                Before running either container, ensure the host Linux kernel (6.0+) has the <code>ublk_drv</code> module loaded (<code>sudo modprobe ublk_drv</code>).
             </p>
 
-<pre><code># 1. Загрузите модуль ядра ublk на хосте Linux (ядро 6.0+) / Load ublk kernel module on host
-sudo modprobe ublk_drv
+            <div class="grid-2">
+                <div>
+                    <h3 class="sub" data-lang="ru">1. Production-движок (juhnowski/pgcram:1.0.0)</h3>
+                    <h3 class="sub" data-lang="en">1. Production Engine (juhnowski/pgcram:1.0.0)</h3>
+                    <p style="color: var(--text-muted); font-size: 0.92rem; margin-bottom: 10px;" data-lang="ru">
+                        Минимальный контейнер с драйвером <code>pgcram-ublk</code> и утилитой мониторинга <code>pgcram-cli</code> для подключения к файлу-образу или сырому NVMe-разделу:
+                    </p>
+                    <p style="color: var(--text-muted); font-size: 0.92rem; margin-bottom: 10px;" data-lang="en">
+                        Minimal container bundling <code>pgcram-ublk</code> and <code>pgcram-cli</code> for mounting over a backing file or raw NVMe partition:
+                    </p>
+<pre>sudo modprobe ublk_drv
+mkdir -p /var/lib/pgcram
+truncate -s 10G /var/lib/pgcram/volume.img
 
-# 2. Запустите автоматический OLTP-стенд / Run automated OLTP benchmark sandbox
-docker run --rm -it   --privileged   --ulimit memlock=-1:-1   -v /dev:/dev   juhnowski/pgcram-pgbench:1.0.0</code></pre>
+docker run -d   --name pgcram-engine   --privileged   --ulimit memlock=-1:-1   -v /dev:/dev   -v /var/lib/pgcram:/var/lib/pgcram   juhnowski/pgcram:1.0.0   --backing /var/lib/pgcram/volume.img --size-mb 10240
+
+# Просмотр статистики / View metrics:
+docker exec pgcram-engine pgcram-cli stats   --backing /var/lib/pgcram/volume.img</pre>
+                </div>
+
+                <div>
+                    <h3 class="sub" data-lang="ru">2. Интерактивный OLTP-стенд (juhnowski/pgcram-pgbench:1.0.0)</h3>
+                    <h3 class="sub" data-lang="en">2. Interactive OLTP Sandbox (juhnowski/pgcram-pgbench:1.0.0)</h3>
+                    <p style="color: var(--text-muted); font-size: 0.92rem; margin-bottom: 10px;" data-lang="ru">
+                        Автоматический стенд с <code>pgbench</code>: создаёт том <code>/dev/ublkb*</code>, форматирует в <code>ext4</code>, гоняет транзакционную нагрузку и выводит итоговую статистику уплотнения:
+                    </p>
+                    <p style="color: var(--text-muted); font-size: 0.92rem; margin-bottom: 10px;" data-lang="en">
+                        Automated <code>pgbench</code> sandbox: provisions <code>/dev/ublkb*</code>, formats <code>ext4</code>, runs OLTP load, and prints final data reduction telemetry:
+                    </p>
+<pre>sudo modprobe ublk_drv
+
+docker run --rm -it   --privileged   --ulimit memlock=-1:-1   -v /dev:/dev   juhnowski/pgcram-pgbench:1.0.0</pre>
+                </div>
+            </div>
 
             <div class="note-box" data-lang="ru">
-                <strong>Примечание для Windows (Docker Desktop / WSL 2):</strong> Стандартное ядро Linux от Microsoft в WSL 2 собрано без модуля <code>ublk_drv</code>. Для запуска полного теста с созданием виртуального устройства <code>/dev/ublkb0</code> на Windows подключите кастомное ядро WSL 2 с опцией <code>CONFIG_BLK_DEV_UBLK=y</code> в файле <code>.wslconfig</code>.
+                <strong>Примечание для Windows / WSL 2:</strong> Стандартное ядро Linux от Microsoft в Docker Desktop собрано без опции <code>CONFIG_BLK_DEV_UBLK</code>. Для запуска полного цикла с устройством <code>/dev/ublkb*</code> на Windows подключите кастомное ядро WSL 2 (<code>bzImage</code>) с включённым <code>CONFIG_BLK_DEV_UBLK=y</code> через файл <code>.wslconfig</code>.
             </div>
             <div class="note-box" data-lang="en">
-                <strong>Windows (Docker Desktop / WSL 2) Note:</strong> The default Microsoft WSL 2 kernel ships without <code>CONFIG_BLK_DEV_UBLK</code>. To run full block device tests on Windows, configure a custom WSL 2 kernel compiled with <code>CONFIG_BLK_DEV_UBLK=y</code> in your <code>.wslconfig</code>.
+                <strong>Note for Windows / WSL 2:</strong> The default Microsoft WSL 2 kernel in Docker Desktop is built without <code>CONFIG_BLK_DEV_UBLK</code>. To run full block device tests on Windows, configure a custom WSL 2 kernel (<code>bzImage</code>) compiled with <code>CONFIG_BLK_DEV_UBLK=y</code> in <code>.wslconfig</code>.
             </div>
         </div>
     </section>
 
-    <section id="architecture">
+    <section id="quickstart">
         <div class="container">
-            <h2 data-lang="ru">Архитектура стека хранения</h2>
-            <h2 data-lang="en">Storage Stack Architecture</h2>
+            <h2 data-lang="ru">Архитектура и сборка из исходного кода</h2>
+            <h2 data-lang="en">Architecture &amp; Building from Source</h2>
 <pre>
 +-------------------------------------------------------------------+
-|  Applications &amp; Databases (Transactional RDBMS, S3, Virtualization) |
+|  Приложения и СУБД / Applications &amp; Databases (SQL, S3, VMs)      |
 +-------------------------------------------------------------------+
-                                 |  Standard Block I/O Syscalls
+                                 |  Standard Block I/O
                                  v
 +-------------------------------------------------------------------+
-|  Linux Virtual Block Device (/dev/ublkb0)                         |
+|  Виртуальное блочное устройство Linux (/dev/ublkb0)               |
 +-------------------------------------------------------------------+
                                  |  Zero-copy io_uring queues
                                  v
@@ -589,90 +391,73 @@ docker run --rm -it   --privileged   --ulimit memlock=-1:-1   -v /dev:/dev   juh
 |  pgcram-ublk (Userspace Rust Data Plane)                          |
 |   ├── Inline Deduplication (BLAKE3 Hash Index in RAM)             |
 |   ├── Streaming Compression (Zstd / LZ4)                          |
-|   └── Extent Packing &amp; Copy-on-Write Snapshots                    |
+|   └── Log-Structured Extent Packing &amp; CoW Snapshots               |
 +-------------------------------------------------------------------+
-                                 |  Aligned Sequential I/O
+                                 |  Aligned Sequential Writes
                                  v
 +-------------------------------------------------------------------+
-|  Physical Storage Layer: Local NVMe SSD / RAID Array / SAN LUN    |
+|  Физический уровень: NVMe SSD / RAID Array / Enterprise SAN LUN   |
 +-------------------------------------------------------------------+
 </pre>
+<pre># Сборка бинарных файлов из исходников / Build binaries from source:
+git clone https://github.com/juhnowski/pgcram.git
+cd pgcram
+cargo build --release --workspace --bins
+
+# Или через Nix Flakes / Or via Nix Flakes:
+nix build .#default    # binaries (pgcram-ublk, pgcram-cli)
+nix build .#docker     # production OCI image (pgcram:1.0.0)
+nix build .#pg-bench   # OLTP sandbox OCI image (pgcram-pgbench:1.0.0)</pre>
         </div>
     </section>
 
     <section id="licensing">
         <div class="container">
-            <h2 data-lang="ru">Лицензирование и стоимость</h2>
+            <h2 data-lang="ru">Лицензирование и коммерческие условия</h2>
             <h2 data-lang="en">Licensing &amp; Commercial Terms</h2>
-
-            <p data-lang="ru" style="color: var(--text-muted); margin-bottom: 16px;">
-                Программа для ЭВМ «pgcram» распространяется по модели двойного лицензирования (<strong>Business Source License 1.1</strong>).
-            </p>
-            <p data-lang="en" style="color: var(--text-muted); margin-bottom: 16px;">
-                The software "pgcram" is distributed under a dual-licensing model (<strong>Business Source License 1.1 / BUSL-1.1</strong>).
-            </p>
-
-            <div class="table-wrapper">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>
-                                <span data-lang="ru">Вариант использования</span>
-                                <span data-lang="en">Use Case</span>
-                            </th>
-                            <th>
-                                <span data-lang="ru">Тип лицензии</span>
-                                <span data-lang="en">License Type</span>
-                            </th>
-                            <th>
-                                <span data-lang="ru">Условия и стоимость</span>
-                                <span data-lang="en">Terms &amp; Pricing</span>
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td class="highlight">
-                                <span data-lang="ru">Оценка, тестирование и бенчмарки</span>
-                                <span data-lang="en">Evaluation &amp; Benchmarking</span>
-                            </td>
-                            <td>BSL 1.1 (Additional Use Grant)</td>
-                            <td>
-                                <span data-lang="ru"><strong>Бесплатно.</strong> Свободное скачивание исходного кода и Docker-образов для внутреннего тестирования и разработки.</span>
-                                <span data-lang="en"><strong>Free.</strong> Unrestricted internal evaluation, testing, and benchmarking.</span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="highlight">
-                                <span data-lang="ru">Промышленная эксплуатация (Enterprise)</span>
-                                <span data-lang="en">Commercial Production</span>
-                            </td>
-                            <td>
-                                <span data-lang="ru">Коммерческая неисключительная лицензия</span>
-                                <span data-lang="en">Commercial License</span>
-                            </td>
-                            <td>
-                                <span data-lang="ru">Предоставляется на основании лицензионного договора с правообладателем. Стоимость рассчитывается индивидуально по объёму хранения (от 150 000 ₽ за узел/контроллер).</span>
-                                <span data-lang="en">Available under a commercial license agreement with the Licensor based on managed storage capacity.</span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="highlight">
-                                <span data-lang="ru">Встраивание в СХД и ПАК (OEM)</span>
-                                <span data-lang="en">Storage OEM Integration</span>
-                            </td>
-                            <td>
-                                <span data-lang="ru">OEM / Сублицензионный договор</span>
-                                <span data-lang="en">OEM / Distribution License</span>
-                            </td>
-                            <td>
-                                <span data-lang="ru">Право дистрибуции в составе аппаратных и программных СХД на условиях роялти по согласованию с правообладателем.</span>
-                                <span data-lang="en">Royalty-based OEM licensing for integration into SAN/NAS/SDS appliances.</span>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+            <table>
+                <colgroup>
+                    <col style="width: 28%;">
+                    <col style="width: 27%;">
+                    <col style="width: 45%;">
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th data-lang="ru">Сценарий использования</th>
+                        <th data-lang="ru">Тип лицензии</th>
+                        <th data-lang="ru">Условия и стоимость</th>
+                        <th data-lang="en">Use Case</th>
+                        <th data-lang="en">License Type</th>
+                        <th data-lang="en">Terms &amp; Pricing</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="highlight" data-lang="ru">Оценка, тестирование и бенчмарки</td>
+                        <td data-lang="ru">BSL 1.1 (Additional Use Grant)</td>
+                        <td data-lang="ru"><strong>Бесплатно.</strong> Свободное использование исходного кода и образов Docker Hub для внутреннего тестирования и разработки.</td>
+                        <td class="highlight" data-lang="en">Evaluation &amp; Benchmarking</td>
+                        <td data-lang="en">BSL 1.1 (Additional Use Grant)</td>
+                        <td data-lang="en"><strong>Free.</strong> Unrestricted internal evaluation, testing, and benchmarking.</td>
+                    </tr>
+                    <tr>
+                        <td class="highlight" data-lang="ru">Промышленная эксплуатация</td>
+                        <td data-lang="ru">Коммерческая лицензия</td>
+                        <td data-lang="ru">Предоставляется на основании лицензионного договора с правообладателем. Стоимость от 150 000 &#8381; за узел/контроллер.</td>
+                        <td class="highlight" data-lang="en">Commercial Production</td>
+                        <td data-lang="en">Commercial License</td>
+                        <td data-lang="en">Available under a commercial license agreement with the Licensor.</td>
+                    </tr>
+                    <tr>
+                        <td class="highlight" data-lang="ru">Встраивание в СХД и ПАК (OEM)</td>
+                        <td data-lang="ru">OEM / Сублицензионный договор</td>
+                        <td data-lang="ru">Право дистрибуции в составе аппаратных и программных СХД на условиях роялти по согласованию с правообладателем.</td>
+                        <td class="highlight" data-lang="en">Storage OEM Integration</td>
+                        <td data-lang="en">OEM / Distribution License</td>
+                        <td data-lang="en">Royalty-based OEM licensing for integration into SAN/NAS/SDS appliances.</td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
     </section>
 
@@ -680,43 +465,38 @@ docker run --rm -it   --privileged   --ulimit memlock=-1:-1   -v /dev:/dev   juh
         <div class="container">
             <h2 data-lang="ru">Техническая документация</h2>
             <h2 data-lang="en">Technical Documentation</h2>
-
-            <div class="grid-2">
+            <div class="grid-3">
                 <div class="card">
-                    <h3><span data-lang="ru">1. Описание функциональных характеристик</span><span data-lang="en">1. Functional Characteristics</span></h3>
-                    <p data-lang="ru">Назначение программы, архитектура уплотнения, системные требования, совместимость с ОС и сведения о правообладателе.</p>
-                    <p data-lang="en">Product overview, inline data reduction architecture, system requirements, and licensing terms.</p>
-                    <a href="description.html" class="doc-link">
-                        <span data-lang="ru">Открыть документ &rarr;</span>
-                        <span data-lang="en">Read Document &rarr;</span>
-                    </a>
+                    <h3 data-lang="ru">Описание характеристик</h3>
+                    <h3 data-lang="en">Functional Description</h3>
+                    <p data-lang="ru">Подробное описание архитектуры, алгоритмов дедупликации и сжатия, системных требований и условий лицензирования.</p>
+                    <p data-lang="en">Detailed overview of architecture, inline deduplication/compression algorithms, and system requirements.</p>
+                    <a href="description.html" class="doc-link" data-lang="ru">Открыть документ &rarr;</a>
+                    <a href="description.html" class="doc-link" data-lang="en">Read document &rarr;</a>
                 </div>
                 <div class="card">
-                    <h3><span data-lang="ru">2. Инструкция по установке и настройке</span><span data-lang="en">2. Installation &amp; Quick Start Guide</span></h3>
-                    <p data-lang="ru">Запуск из Docker Hub, подготовка ядра Linux, загрузка модуля <code>ublk_drv</code>, сборка из исходников и инициализация тома.</p>
-                    <p data-lang="en">Docker Hub sandbox deployment, kernel preparation, building from source via Cargo/Nix, and volume initialization.</p>
-                    <a href="installation_guide.html" class="doc-link">
-                        <span data-lang="ru">Открыть инструкцию &rarr;</span>
-                        <span data-lang="en">Read Guide &rarr;</span>
-                    </a>
+                    <h3 data-lang="ru">Инструкция по установке</h3>
+                    <h3 data-lang="en">Installation Guide</h3>
+                    <p data-lang="ru">Запуск из Docker Hub, подготовка ядра Linux (<code>ublk_drv</code>), сборка из исходников и инициализация томов.</p>
+                    <p data-lang="en">Docker Hub quickstart, Linux kernel preparation (<code>ublk_drv</code>), building from source, and volume setup.</p>
+                    <a href="installation_guide.html" class="doc-link" data-lang="ru">Открыть инструкцию &rarr;</a>
+                    <a href="installation_guide.html" class="doc-link" data-lang="en">Read guide &rarr;</a>
                 </div>
                 <div class="card">
-                    <h3><span data-lang="ru">3. Руководство администратора</span><span data-lang="en">3. Administrator Manual</span></h3>
-                    <p data-lang="ru">Эксплуатация в режиме сервиса <code>systemd</code>, мониторинг метрик дедупликации через <code>pgcram-cli</code>, снимки и диагностика.</p>
-                    <p data-lang="en">Production deployment with <code>systemd</code>, monitoring compression metrics, CoW snapshots, and troubleshooting.</p>
-                    <a href="admin_manual.html" class="doc-link">
-                        <span data-lang="ru">Открыть руководство &rarr;</span>
-                        <span data-lang="en">Read Manual &rarr;</span>
-                    </a>
+                    <h3 data-lang="ru">Руководство администратора</h3>
+                    <h3 data-lang="en">Administrator Manual</h3>
+                    <p data-lang="ru">Эксплуатация в systemd, мониторинг статистики уплотнения, работа с CoW-снимками и диагностика.</p>
+                    <p data-lang="en">Systemd service management, telemetry monitoring, CoW snapshots, and troubleshooting.</p>
+                    <a href="admin_manual.html" class="doc-link" data-lang="ru">Открыть руководство &rarr;</a>
+                    <a href="admin_manual.html" class="doc-link" data-lang="en">Read manual &rarr;</a>
                 </div>
                 <div class="card">
-                    <h3><span data-lang="ru">4. Регламент технической поддержки</span><span data-lang="en">4. Technical Support Policy</span></h3>
-                    <p data-lang="ru">Порядок приёма обращений, уровни критичности инцидентов (SLA P1–P4) и правила выпуска обновлений ПО.</p>
-                    <p data-lang="en">Support channels, incident severity levels (SLA P1–P4), diagnostic bundle requirements, and release lifecycle.</p>
-                    <a href="support_policy.html" class="doc-link">
-                        <span data-lang="ru">Открыть регламент &rarr;</span>
-                        <span data-lang="en">Read Policy &rarr;</span>
-                    </a>
+                    <h3 data-lang="ru">Регламент техподдержки</h3>
+                    <h3 data-lang="en">Support Policy</h3>
+                    <p data-lang="ru">Порядок приёма обращений, уровни критичности инцидентов (SLA) и правила выпуска обновлений.</p>
+                    <p data-lang="en">Incident severity levels (SLA), diagnostic collection guidelines, and software release lifecycle.</p>
+                    <a href="support_policy.html" class="doc-link" data-lang="ru">Открыть регламент &rarr;</a>
+                    <a href="support_policy.html" class="doc-link" data-lang="en">Read policy &rarr;</a>
                 </div>
             </div>
         </div>
@@ -725,12 +505,12 @@ docker run --rm -it   --privileged   --ulimit memlock=-1:-1   -v /dev:/dev   juh
 
 <footer>
     <div class="container footer-grid">
+        <div data-lang="ru">&copy; 2026 Юхновский Илья Александрович. Все права защищены.</div>
+        <div data-lang="en">&copy; 2026 Ilya Aleksandrovich Iukhnovskii. All rights reserved.</div>
         <div>
-            &copy; 2026 <span data-lang="ru">Юхновский Илья Александрович (Ilya Aleksandrovich Iukhnovskii). Все права защищены.</span><span data-lang="en">Ilya Aleksandrovich Iukhnovskii. All rights reserved.</span>
-        </div>
-        <div class="footer-links">
-            <a href="https://github.com/juhnowski/pgcram" target="_blank">GitHub</a>
-            <a href="https://hub.docker.com/r/juhnowski/pgcram-pgbench" target="_blank">Docker Hub</a>
+            <a href="https://github.com/juhnowski/pgcram" style="color: var(--accent-blue); text-decoration: none; margin-right: 16px;">GitHub</a>
+            <a href="https://hub.docker.com/r/juhnowski/pgcram" style="color: var(--accent-blue); text-decoration: none; margin-right: 16px;">Docker Hub (Engine)</a>
+            <a href="https://hub.docker.com/r/juhnowski/pgcram-pgbench" style="color: var(--accent-blue); text-decoration: none;">Docker Hub (Benchmark)</a>
         </div>
     </div>
 </footer>
@@ -738,19 +518,18 @@ docker run --rm -it   --privileged   --ulimit memlock=-1:-1   -v /dev:/dev   juh
 <script>
     function setLang(lang) {
         document.body.className = 'lang-' + lang;
+        document.documentElement.lang = lang;
         document.getElementById('btn-ru').classList.toggle('active', lang === 'ru');
         document.getElementById('btn-en').classList.toggle('active', lang === 'en');
-        document.documentElement.lang = lang;
         localStorage.setItem('pgcram_lang', lang);
     }
 
-    (function initLang() {
+    (function() {
         const saved = localStorage.getItem('pgcram_lang');
         if (saved === 'en' || saved === 'ru') {
             setLang(saved);
-        } else {
-            const browserLang = navigator.language || navigator.userLanguage || 'ru';
-            setLang(browserLang.toLowerCase().startsWith('ru') ? 'ru' : 'en');
+        } else if (navigator.language && !navigator.language.toLowerCase().startsWith('ru')) {
+            setLang('en');
         }
     })();
 </script>
