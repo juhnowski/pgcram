@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 5ce23a64c4e0c3bd996a12a06c406e7c79496445a87b1fbe98fb8b1a46e84fea # shrinks to ops = [PowerCrash { torn_write: false }]
+cc fbe8399602cfe24f183dfb616ac9a78c5c53ce74989667ed85d171ff024f813a # shrinks to ops = [Write { lba: 7, seed: 1, fua: true }, Write { lba: 7, seed: 0, fua: true }, PowerCrash { torn_write: false }]

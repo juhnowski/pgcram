@@ -1,0 +1,209 @@
+% File: MODEL_AND_CONTRACTS.tex
+% Project: pgcram
+% Author: Ilya Aleksandrovich Iukhnovskii (Юхновский Илья Александрович)
+% Copyright (c) 2026 Natalia Nikolaevna Iukhnovskaia (Юхновская Наталья Николаевна). All rights reserved.
+% SPDX-License-Identifier: BUSL-1.1
+%
+% Licensed under the Business Source License 1.1 (see LICENSE file in the root directory).
+% Non-production evaluation and benchmarking are permitted.
+% Commercial production use or integration into Data Storage Subsystems requires a commercial license from the Licensor.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T2A]{fontenc}
+\usepackage[russian]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, fit, backgrounds}
+\usepackage{hyperref}
+
+\geometry{left=20mm, right=20mm, top=20mm, bottom=20mm}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    urlcolor=blue!60!black
+}
+
+\theoremstyle{definition}
+\newtheorem{contract}{Контракт}[section]
+\newtheorem{modeldef}{Определение}[section]
+
+\newcommand{\pre}{\textbf{Предусловие (Pre): }}
+\newcommand{\post}{\textbf{Постусловие (Post): }}
+\newcommand{\botval}{\bot}
+
+\title{\textbf{Математическая модель, диаграммы состояний и контракты системы \texttt{pgcram}}}
+\author{Проектная документация (Часть II)}
+\date{}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\vspace{1em}
+
+% =====================================================================
+\section{Математическая модель эффективности и ресурсов}
+% =====================================================================
+
+\begin{modeldef}[Коэффициенты сжатия и дедупликации]
+Пусть $N_{\mathrm{log}}$ --- число активных логических блоков размером $S_{\mathrm{blk}} = 4096\text{ Б}$ ($V_{\mathrm{log}} = N_{\mathrm{log}} \cdot S_{\mathrm{blk}}$), а $N_{\mathrm{uniq}} = |\{k \in H \mid \refc[k] \ge 1\}|$ --- число уникальных блоков.
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Коэффициент дедупликации:} $\rho_{\mathrm{dedup}} = \dfrac{N_{\mathrm{log}}}{N_{\mathrm{uniq}}} \ge 1$.
+    \item \textbf{Средний коэффициент сжатия уникальных блоков:} $\rho_{\mathrm{comp}} = \dfrac{N_{\mathrm{uniq}} \cdot S_{\mathrm{blk}}}{\sum_{k \in H_{\mathrm{active}}} \mathrm{byte\_len}(k)} \ge 1$.
+    \item \textbf{Эффективный коэффициент уплотнения:} $\rho_{\mathrm{eff}} = \rho_{\mathrm{dedup}} \cdot \rho_{\mathrm{comp}}$.
+\end{itemize}
+\end{modeldef}
+
+\subsection{Модель физического объёма и порога сборки мусора}
+Поскольку физическое пространство выделяется сегментами размером $S_{\mathrm{seg}} = 4\text{ МБ}$, а сборщик мусора (GC) запускается для сегментов, чья доля живых данных упала ниже порога $\theta_{\mathrm{gc}} \in (0, 1)$, реальный занимаемый объём на SSD ограничен сверху выражением:
+\begin{equation}
+    V_{\mathrm{phys}} \le \frac{V_{\mathrm{log}}}{\rho_{\mathrm{eff}} \cdot (1 - \theta_{\mathrm{gc}})} + V_{\mathrm{journal}} + 2 \cdot V_{\mathrm{cow}}
+\end{equation}
+где $V_{\mathrm{journal}}$ --- фиксированный кольцевой буфер журнала $J_{\mathrm{disk}}$, а $2 \cdot V_{\mathrm{cow}}$ --- место под два поколения Copy-on-Write дерева метаданных.
+
+\subsection{Модель усиления записи (Write Amplification Factor)}
+Полный коэффициент усиления физической записи относительно логического потока от PostgreSQL определяется суммой трёх составляющих:
+\begin{equation}
+    \mathrm{WAF}_{\mathrm{total}} = \underbrace{\frac{1}{\rho_{\mathrm{eff}}}}_{\text{полезные данные}} + \underbrace{\frac{1}{\rho_{\mathrm{eff}}} \cdot \frac{\theta_{\mathrm{gc}}}{1 - \theta_{\mathrm{gc}}}}_{\text{копирование при GC}} + \underbrace{\frac{S_{\mathrm{rec}}}{S_{\mathrm{blk}} \cdot B_{\mathrm{flush}}}}_{\text{журнал метаданных}}
+\end{equation}
+где $S_{\mathrm{rec}} \approx 64\text{ Б}$ --- размер дельта-записи журнала, а $B_{\mathrm{flush}}$ --- среднее число блоков в одном групповом коммите (\emph{Group Commit}).
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Условие продления ресурса SSD ($\mathrm{WAF}_{\mathrm{total}} < 1$):} для типичной нагрузки PostgreSQL ($\rho_{\mathrm{eff}} \approx 2.5$) выбор порога $\theta_{\mathrm{gc}} = 0.30$ даёт $\mathrm{WAF}_{\mathrm{total}} \approx 0.40 + 0.17 + 0.01 = 0.58 < 1$, снижая физический износ NVMe почти вдвое.
+\end{itemize}
+
+\subsection{Бюджет фиксированной оперативной памяти (\texttt{mlockall})}
+Для выполнения протокольного инварианта отсутствия динамических аллокаций на горячем пути объём предвыделенной памяти $M_{\mathrm{ram}}$ рассчитывается детерминированно от ёмкости экспортируемого тома $V_{\mathrm{max}}$:
+\begin{equation}
+    M_{\mathrm{ram}}(V_{\mathrm{max}}) = \underbrace{\frac{V_{\mathrm{max}}}{S_{\mathrm{blk}}} \cdot 32\text{ Б}}_{\text{таблица } \mathrm{Map}} + \underbrace{\frac{V_{\mathrm{max}}}{S_{\mathrm{blk}} \cdot \rho_{\mathrm{dedup}}} \cdot 48\text{ Б}}_{\text{таблица } \mathrm{Index} + \mathrm{RefCount}} + M_{\mathrm{ring}}
+\end{equation}
+Для логического тома объёмом $1\text{ ТБ}$ ($2.68 \cdot 10^8$ блоков по $4\text{ КБ}$) при $\rho_{\mathrm{dedup}} = 1.5$ требуется $M_{\mathrm{ram}} \approx 8.5\text{ ГБ} + 8.5\text{ ГБ} + 0.5\text{ ГБ} = 17.5\text{ ГБ}$ RAM.
+
+% =====================================================================
+\section{Диаграммы состояний (State Machines)}
+% =====================================================================
+
+\subsection{Автомат жизненного цикла узла \texttt{pgcram}}
+
+\begin{center}
+\begin{tikzpicture}[
+    node distance=2.2cm and 2.8cm,
+    state/.style={rectangle, rounded corners=6pt, draw=blue!70!black, fill=blue!6, thick, minimum width=2.8cm, minimum height=1.0cm, align=center, font=\small\bfseries},
+    crash/.style={rectangle, rounded corners=6pt, draw=red!70!black, fill=red!8, thick, minimum width=2.8cm, minimum height=1.0cm, align=center, font=\small\bfseries},
+    arrow/.style={-{Stealth[length=2.5mm]}, thick, draw=black!80},
+    carrow/.style={-{Stealth[length=2.5mm]}, thick, dashed, draw=red!70!black},
+    lbl/.style={font=\scriptsize, align=center, fill=white, inner sep=1.5pt}
+]
+    \node[state] (init) {INIT\\(Аллокация mlock)};
+    \node[state, right=of init] (rec) {RECOVERING\\(Чтение SB и Redo)};
+    \node[state, right=of rec] (run) {RUNNING\\(Обработка ublk I/O)};
+    \node[state, below=of run] (cp) {CHECKPOINTING\\(Запись CoW-дерева)};
+    \node[crash, below=of rec] (crash) {CRASHED\\(Сброс RAM)};
+
+    \draw[arrow] (init) -- node[lbl, above] {Успешный\\mlockall} (rec);
+    \draw[arrow] (rec) -- node[lbl, above] {Хвост $J_{\mathrm{disk}}$\\применён} (run);
+    \draw[arrow] (run) to[bend left=18] node[lbl, right] {$|J_{\mathrm{disk}}| \ge T_{\mathrm{cp}}$} (cp);
+    \draw[arrow] (cp) to[bend left=18] node[lbl, left] {Барьер 2\\($SB$ переключён)} (run);
+
+    \draw[carrow] (run) -- node[lbl, sloped, above] {PowerCrash} (crash);
+    \draw[carrow] (cp) -- node[lbl, below] {PowerCrash} (crash);
+    \draw[carrow] (rec) to[bend left=22] node[lbl, right] {Повторный краш} (crash);
+    \draw[arrow] (crash) to[bend left=22] node[lbl, left] {Рестарт\\демона} (rec);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Автомат жизненного цикла физического сегмента (4 МБ)}
+
+\begin{center}
+\begin{tikzpicture}[
+    node distance=1.8cm and 2.2cm,
+    seg/.style={rectangle, rounded corners=5pt, draw=teal!70!black, fill=teal!6, thick, minimum width=2.7cm, minimum height=0.95cm, align=center, font=\small\bfseries},
+    arrow/.style={-{Stealth[length=2.5mm]}, thick, draw=black!80},
+    lbl/.style={font=\scriptsize, align=center, fill=white, inner sep=1.5pt}
+]
+    \node[seg] (free) {FREE\\(Trimmed / Пуст)};
+    \node[seg, right=of free] (act) {ACTIVE\\(Append-Only)};
+    \node[seg, right=of act] (seal) {SEALED\\(Immutable)};
+    \node[seg, below=of seal] (gc) {EVACUATING\\(Copy-Before-Free)};
+    \node[seg, below=of act] (bar) {PENDING\_BARRIER\\(Ожидание Flush)};
+
+    \draw[arrow] (free) -- node[lbl, above] {Выделен\\аллокатором} (act);
+    \draw[arrow] (act) -- node[lbl, above] {Заполнен\\на 100\%} (seal);
+    \draw[arrow] (seal) -- node[lbl, right] {$\mathrm{LiveBytes} < \theta_{\mathrm{gc}}$} (gc);
+    \draw[arrow] (gc) -- node[lbl, below] {Все живые\\скопированы} (bar);
+    \draw[arrow] (bar) -- node[lbl, below] {Flush +\\NVMe DISCARD} (free);
+\end{tikzpicture}
+\end{center}
+
+% =====================================================================
+\section{Контракты модулей (Design by Contract)}
+% =====================================================================
+
+Ниже приведены формальные контракты для ключевых интерфейсов ядра \texttt{pgcram}. Состояние до вызова обозначается без штриха ($S$), состояние после завершения --- со штрихом ($S'$).
+
+\begin{contract}[\texttt{Engine::read(l: LBA) -> Result<Block4K, IoError>}]
+\begin{itemize}[leftmargin=1.5em]
+    \item \pre $\mathrm{status} = \mathrm{RUNNING} \;\land\; l \in L$.
+    \item \post
+    \begin{enumerate}
+        \item Состояние метаданных и диска не изменено: $S' = S$.
+        \item Если $\mathrm{Map}[l] = \botval$, возвращается нулевой буфер $v_0$ без обращения к физическому диску ($\mathrm{PhysReads} = 0$).
+        \item Если $\mathrm{Map}[l] = k$, выполнено ровно одно чтение контейнера $\mathrm{Index}[k]$, проверена контрольная сумма CRC32C, блок распакован в $v$, и $v = D(l)$.
+    \end{enumerate}
+\end{itemize}
+\end{contract}
+
+\begin{contract}[\texttt{Engine::write(l: LBA, v: Block4K, fua: bool) -> Result<(), IoError>}]
+\begin{itemize}[leftmargin=1.5em]
+    \item \pre $\mathrm{status} = \mathrm{RUNNING} \;\land\; l \in L \;\land\; \mathrm{FreeSpace} \ge S_{\mathrm{blk}}$.
+    \item \post
+    \begin{enumerate}
+        \item Вычислен $k_{\mathrm{new}} = h(v)$ и зафиксирован $k_{\mathrm{old}} = \mathrm{Map}[l]$.
+        \item $\mathrm{Map}'[l] = k_{\mathrm{new}}$, $D'(l) = v$.
+        \item Если $k_{\mathrm{old}} \neq \botval$ и $k_{\mathrm{old}} \neq k_{\mathrm{new}}$: $\mathrm{RefCount}'[k_{\mathrm{old}}] = \mathrm{RefCount}[k_{\mathrm{old}}] - 1$; если $\mathrm{RefCount}'[k_{\mathrm{old}}] = 0$, старый экстент помещён в $\mathrm{deferredFree}'$ (не возвращён аллокатору до барьера).
+        \item Если $k_{\mathrm{new}}$ отсутствовал в $\mathrm{Index}$, блок сжат, упакован в выровненный контейнер, поставлен в очередь записи на диск ($\mathrm{pendingData}'$), и $\mathrm{RefCount}'[k_{\mathrm{new}}] = 1$.
+        \item В $\mathrm{pendingJournal}'$ добавлена запись $\delta$ с монотонным $\mathrm{lsn}' = \mathrm{lsn} + 1$.
+        \item Если $\mathrm{fua} = \mathrm{true}$, дополнительно выполнен контракт \texttt{Engine::flush()}.
+        \end{enumerate}
+        \end{itemize}
+        \end{contract}
+        \begin{contract}[\texttt{Engine::discard(l: LBA, count: u32) -> Result<(), IoError>}]
+        \begin{itemize}[leftmargin=1.5em]
+        \item \pre $\mathrm{status} = \mathrm{RUNNING} ;\land; [l, l + \mathrm{count}) \subseteq L$.
+        \item \post Для каждого $i \in [l, l + \mathrm{count})$:
+        \begin{enumerate}
+        \item $\mathrm{Map}'[i] = \botval$, $D'(i) = v_0$.
+        \item Если $\mathrm{Map}[i] = k \neq \botval$, то $\mathrm{RefCount}'[k]$ уменьшен на 1; при достижении 0 физический адрес $\mathrm{Index}[k]$ добавлен в $\mathrm{deferredFree}'$, а в $\mathrm{pendingJournal}'$ записана мутация \texttt{DISCARD}.
+        \end{enumerate}
+        \end{itemize}
+        \end{contract}
+        \begin{contract}[\texttt{Engine::flush() -> Result<(), IoError>}]
+        \begin{itemize}[leftmargin=1.5em]
+        \item \pre $\mathrm{status} = \mathrm{RUNNING}$.
+        \item \post
+        \begin{enumerate}
+        \item Все сжатые контейнеры из $\mathrm{pendingData}$ физически записаны на NVMe ($\mathrm{pendingData}' = \emptyset$).
+        \item Все записи из $\mathrm{pendingJournal}$ дописаны в $J_{\mathrm{disk}}$ и сброшены на NVMe ($\mathrm{pendingJournal}' = \langle\rangle$).
+        \item Выполнен аппаратный барьер $\mathrm{Flush}_{\mathrm{phys}}$.
+        \item Все сектора из $\mathrm{deferredFree}$ безопасно возвращены пулу свободного пространства ($\mathrm{deferredFree}' = \emptyset$).
+        \end{enumerate}
+        \end{itemize}
+        \end{contract}
+        \begin{contract}[\texttt{Allocator::allocate_aligned(sectors_4k: u8) -> Result<PhysPtr, NoSpaceError>}]
+        \begin{itemize}[leftmargin=1.5em]
+        \item \pre $1 \le \mathrm{sectors_4k} \le 16$ (ограничение $M_{\max} \le 64\text{ КБ}$).
+        \item \post Возвращённый дескриптор $\mathrm{ptr}$ удовлетворяет:
+        \begin{enumerate}
+        \item Выравниванию: $\mathrm{ptr.offset_4K} \bmod 4096 = 0$.
+        \item Непересечению: $\mathrm{PhysRange}(\mathrm{ptr}) \cap \mathrm{AllocatedPhys} = \emptyset$.
+        \item Выделение выполнено за $O(1)$ без динамических аллокаций в куче.
+        \end{enumerate}
+        \end{itemize}
+        \end{contract}
+        \end{document}

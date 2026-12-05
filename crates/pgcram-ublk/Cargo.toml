@@ -1,0 +1,26 @@
+# File: crates/pgcram-ublk/Cargo.toml
+# Project: pgcram
+# Author: Ilya Aleksandrovich Iukhnovskii (Юхновский Илья Александрович)
+# Copyright (c) 2026 Natalia Nikolaevna Iukhnovskaia (Юхновская Наталья Николаевна). All rights reserved.
+# SPDX-License-Identifier: BUSL-1.1
+#
+# Licensed under the Business Source License 1.1 (see LICENSE file in the root directory).
+# Non-production evaluation and benchmarking are permitted.
+# Commercial production use or integration into Data Storage Subsystems requires a commercial license from the Licensor.
+[package]
+name = "pgcram-ublk"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+pgcram-core = { path = "../pgcram-core" }
+pgcram-engine = { path = "../pgcram-engine" }
+ctrlc = { version = "3.4", features = ["termination"] }
+clap = { version = "4.5", features = ["derive"] }
+io-uring = "0.7"
+libc = "0.2"
+log = "0.4"
+env_logger = "0.11"
+
+[dev-dependencies]
+tempfile = "3.14"

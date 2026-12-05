@@ -1,0 +1,323 @@
+% File: INVARIANTS.tex
+% Project: pgcram
+% Author: Ilya Aleksandrovich Iukhnovskii (Юхновский Илья Александрович)
+% Copyright (c) 2026 Natalia Nikolaevna Iukhnovskaia (Юхновская Наталья Николаевна). All rights reserved.
+% SPDX-License-Identifier: BUSL-1.1
+%
+% Licensed under the Business Source License 1.1 (see LICENSE file in the root directory).
+% Non-production evaluation and benchmarking are permitted.
+% Commercial production use or integration into Data Storage Subsystems requires a commercial license from the Licensor.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T2A]{fontenc}
+\usepackage[russian]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\geometry{left=22mm, right=22mm, top=22mm, bottom=22mm}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    urlcolor=blue!60!black
+}
+
+% Окружения для формальных утверждений
+\theoremstyle{definition}
+\newtheorem{axiom}{Аксиома}[section]
+\newtheorem{invariant}{Инвариант}[section]
+\newtheorem{protocol}{Протокольный инвариант}[section]
+
+\newcommand{\botval}{\bot}
+\newcommand{\alg}{\mathrm{Alg}}
+\newcommand{\ptr}{\mathrm{Ptr}}
+\newcommand{\map}{\mathrm{Map}}
+\newcommand{\idx}{\mathrm{Index}}
+\newcommand{\refc}{\mathrm{RefCount}}
+\newcommand{\lsn}{\mathrm{lsn}}
+\newcommand{\recover}{\mathrm{Recover}}
+\newcommand{\flush}{\mathrm{Flush}}
+
+\title{\textbf{Формальная спецификация, аксиомы и инварианты системы \texttt{pgcram}}}
+\author{Архитектурная спецификация}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\noindent \textbf{\texttt{pgcram}} --- виртуальное блочное устройство (прослойка уровня \texttt{ublk} / \texttt{io\_uring}), расположенное между файловой системой (\texttt{ext4} / \texttt{XFS}) и физическим блочным носителем (NVMe SSD). Система выполняет прозрачную дедупликацию и сжатие данных в реальном времени, опираясь на доменно-специфичные свойства нагрузки PostgreSQL.
+\end{abstract}
+
+\tableofcontents
+\vspace{1em}
+
+% =====================================================================
+\section{Базовые домены и структуры состояния}
+% =====================================================================
+
+\subsection{Множества (Домены)}
+\begin{itemize}[leftmargin=1.5em]
+    \item $L = \{0, 1, \dots, N_L - 1\}$ --- пространство логических адресов блоков (LBA), экспортируемых файловой системе. Размер базового логического блока: $S_{\mathrm{blk}} = 4096\text{ Б}$.
+    \item $P = \{0, 1, \dots, N_P - 1\}$ --- пространство физических адресов секторов (PBA) на нижележащем блочном устройстве ($S_{\mathrm{phys}} = 4096\text{ Б}$).
+    \item $V = \{0, 1\}^{8 \cdot S_{\mathrm{blk}}}$ --- множество всех возможных значений логического блока, где $v_0 \in V$ --- нулевой (пустой) блок.
+    \item $C$ --- множество сжатых представлений переменной длины (байтовых векторов).
+    \item $H$ --- множество криптографических хэшей (идентификаторов контента), где $h: V \to H$.
+    \item $\alg = \{\mathrm{RAW}, \mathrm{LZ4}, \mathrm{ZSTD}\}$ --- множество поддерживаемых алгоритмов хранения.
+\end{itemize}
+
+\subsection{Отображения (Таблицы состояния)}
+\begin{itemize}[leftmargin=1.5em]
+    \item $D: L \to V$ --- \textbf{абстрактное состояние} диска (эталонное отображение, ожидаемое файловой системой).
+    \item $\map: L \to H \cup \{\botval\}$ --- таблица трансляции логических адресов в хэши контента ($\botval$ означает неаллоцированный или очищенный через \texttt{DISCARD} блок).
+    \item $\ptr = \langle \mathrm{seg\_id},\; \mathrm{offset}_{\mathrm{4K}},\; \mathrm{len}_{\mathrm{4K}},\; \mathrm{slot\_idx},\; \mathrm{byte\_len},\; \mathrm{alg} \rangle$ --- дескриптор физического размещения сжатого блока внутри мультисекторного контейнера.
+    \item $\idx: H \to \ptr \cup \{\botval\}$ --- таблица дедупликации (отображение хэша контента в физический экстент).
+    \item $\refc: H \to \mathbb{N}_0$ --- счётчик активных логических ссылок на уникальный блок данных.
+\end{itemize}
+
+\subsection{Временные слои метаданных}
+В любой момент времени $t$ состояние метаданных представляется тройкой:
+\begin{equation}
+    S(t) = \langle S_{\mathrm{mem}}(t),\; J_{\mathrm{disk}}(t),\; C_{\mathrm{disk}}(t) \rangle
+\end{equation}
+где:
+\begin{itemize}[leftmargin=1.5em]
+    \item $C_{\mathrm{disk}}$ --- неизменяемое Copy-on-Write (CoW) дерево на диске на момент последней контрольной точки $\tau_{\mathrm{cp}}$, адресуемое через двойной суперблок $(SB_0, SB_1)$.
+    \item $J_{\mathrm{disk}}$ --- последовательный кольцевой журнал дельта-мутаций $\langle \delta_1, \delta_2, \dots, \delta_m \rangle$ с момента $\tau_{\mathrm{cp}}$.
+    \item $S_{\mathrm{mem}}$ --- актуальные структуры в RAM ($\map_{\mathrm{mem}}, \idx_{\mathrm{mem}}, \refc_{\mathrm{mem}}$) и буфер неподтверждённых мутаций $\Delta_{\mathrm{unflushed}}$.
+\end{itemize}
+
+% =====================================================================
+\section{Аксиомы среды и контрактов (Допущения)}
+% =====================================================================
+
+\begin{axiom}[Стойкость криптографического хэширования]
+Функция $h: V \to H$ (например, BLAKE3-256) свободна от коллизий на множестве достижимых блоков:
+\begin{equation}
+    \forall v_1, v_2 \in V:\; \bigl(h(v_1) = h(v_2)\bigr) \implies (v_1 = v_2)
+\end{equation}
+\end{axiom}
+
+\begin{axiom}[Обратимость сжатия без потерь]
+Для каждого алгоритма $\alpha \in \alg$ существуют функции $\mathrm{compress}_\alpha: V \to C$ и $\mathrm{decompress}_\alpha: C \to V$ такие, что:
+\begin{equation}
+    \forall v \in V,\; \forall \alpha \in \alg:\; \mathrm{decompress}_\alpha\bigl(\mathrm{compress}_\alpha(v)\bigr) = v
+\end{equation}
+\end{axiom}
+
+\begin{axiom}[Контракт нижележащего физического носителя]
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Неатомарность многоблочной записи:} запись в несколько несмежных физических адресов $p_1, p_2 \in P$ не атомарна при внезапном сбое питания (допускаются \emph{torn writes}).
+    \item \textbf{Семантика барьера (\texttt{Flush} / \texttt{FUA}):} если физическая запись $w$ завершилась до подтверждения аппаратного $\flush_{\mathrm{phys}}$, то после любого сбоя питания данные $w$ гарантированно сохраняются на носителе.
+\end{enumerate}
+\end{axiom}
+
+\begin{axiom}[Контракт блочного интерфейса \texttt{ublk} / \texttt{io\_uring}]
+\begin{enumerate}[leftmargin=1.5em]
+    \item Прослойка принимает поток операций $\mathrm{Op} \in \{\mathrm{Read}(l, n),\; \mathrm{Write}(l, n, \mathrm{data}, \mathrm{flags}),\; \mathrm{Discard}(l, n),\; \flush()\}$.
+    \item \textbf{Потеря семантики ФС:} прослойка не видит дескрипторы файлов напрямую; разделение профилей нагрузки (WAL, табличные пространства, temp) обеспечивается топологически (через разделы, тома или \texttt{TABLESPACE} на уровне ФС).
+    \item \textbf{Переупорядочивание:} любые две операции $w_1, w_2$ по непересекающимся адресам $l_1 \neq l_2$, не разделённые барьером $\flush()$ и не несущие флага \texttt{FUA}, могут быть выполнены и сгруппированы в произвольном порядке.
+\end{enumerate}
+\end{axiom}
+
+\begin{axiom}[Доменные свойства нагрузки PostgreSQL]
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Страничное выравнивание:} основные файлы данных читаются и пишутся страницами $S_{\mathrm{pg}} = 8192\text{ Б}$ ($2 \times S_{\mathrm{blk}}$), выровненными по границе страницы.
+    \item \textbf{Наличие \texttt{full\_page\_writes} (FPW) и WAL:} при первой модификации страницы после \texttt{CHECKPOINT} полный образ страницы пишется в WAL до модификации файла данных, а коммит транзакции завершается вызовом \texttt{fsync}/\texttt{fdatasync} (генерирующим $\flush()$ на блочном уровне).
+    \item \textbf{Разделение профилей данных:}
+    \begin{itemize}
+        \item \emph{WAL:} строго последовательная запись (append-only), высокая сжимаемость, низкая дедупликация;
+        \item \emph{Heap / Indexes:} случайный доступ, высокая степень дедупликации (нулевые области, шаблоны страниц, MVCC-копии);
+        \item \emph{Temp:} эфемерные данные сортировок и хэш-джойнов, не требующие переживания сбоя питания до \texttt{fsync}.
+    \end{itemize}
+\end{enumerate}
+\end{axiom}
+
+% =====================================================================
+\section{Инварианты корректности и целостности}
+% =====================================================================
+
+Инварианты обязаны выполняться в \textbf{любом} достижимом состоянии системы, включая состояние сразу после аварийного восстановления ($\recover$).
+
+\begin{invariant}[Прозрачность чтения / Read-Your-Writes Consistency]
+Чтение любого логического блока $l \in L$ обязано возвращать точное значение последней подтверждённой записи по этому адресу:
+\begin{equation}
+    \forall l \in L:\; \bigl(\map[l] = \botval \implies \mathrm{Read}(l) = v_0\bigr) \;\land\; \bigl(\map[l] = k \implies \mathrm{decompress}(\mathrm{ReadPhys}(\idx[k])) = D(l)\bigr)
+\end{equation}
+\end{invariant}
+
+\begin{invariant}[Неизменяемость разделяемых и подтверждённых данных]
+\begin{enumerate}[leftmargin=1.5em]
+    \item Физический экстент, на который ссылается хотя бы один логический блок, \textbf{никогда не перезаписывается на месте}:
+    \begin{equation}
+        \forall k \in H:\; \refc[k] \ge 1 \implies \mathrm{Content}(\idx[k]) \text{ неизменен}
+    \end{equation}
+    \item Упакованный физический контейнер $K$, подтверждённый барьером $\flush$, \textbf{никогда не дозаписывается} в свой неиспользованный хвост (\texttt{Padding\_4K}):
+    \begin{equation}
+        \mathrm{Flushed}(K) \implies \mathrm{Immutable}(K)
+    \end{equation}
+\end{enumerate}
+\end{invariant}
+
+\begin{invariant}[Целостность ссылок / Отсутствие висячих указателей]
+Ни один логический блок не может ссылаться на хэш, отсутствующий в таблице размещения или имеющий нулевой счётчик ссылок:
+\begin{equation}
+    \forall l \in L:\; \map[l] \neq \botval \implies \bigl(\idx[\map[l]] \neq \botval \;\land\; \refc[\map[l]] \ge 1\bigr)
+\end{equation}
+\end{invariant}
+
+\begin{invariant}[Точность подсчёта ссылок / Reference Counting Soundness]
+Для любого хэша $k \in H$ значение счётчика ссылок строго равно числу логических адресов, ссылающихся на $k$:
+\begin{equation}
+    \forall k \in H:\; \refc[k] = \bigl|\{\, l \in L \mid \map[l] = k \,\}\bigr|
+\end{equation}
+\end{invariant}
+
+\begin{invariant}[Непересечение физических экстентов]
+Два различных уникальных блока данных не могут занимать пересекающиеся физические диапазоны секторов (за исключением разных слотов внутри одного валидного упакованного контейнера):
+\begin{equation}
+\forall k_1, k_2 \in H:; \bigl(k_1 \neq k_2 ;\land; \idx[k_1] \neq \botval ;\land; \idx[k_2] \neq \botval\bigr) \implies \mathrm{PhysRange}(\idx[k_1]) \cap \mathrm{PhysRange}(\idx[k_2]) = \emptyset
+\end{equation}
+\end{invariant}
+\begin{invariant}[Стойкость при сбоях и свойство префикса / Crash Consistency]
+После сбоя питания восстановленное состояние $D_{\mathrm{recovered}}$ удовлетворяет двум условиям:
+\begin{enumerate}[leftmargin=1.5em]
+\item Все записи $w$, предшествующие последнему подтверждённому $\flush()$, присутствуют в $D_{\mathrm{recovered}}$.
+\item Для любой пары операций $(w_a, w_b)$, разделённых барьером $\flush()$ ($w_a \prec \flush \prec w_b$), невозможно состояние, при котором $w_b$ сохранена, а $w_a$ утеряна:
+\begin{equation}
+\forall w_a, w_b:; \bigl(w_a \prec \flush \prec w_b ;\land; w_b \in D_{\mathrm{recovered}}\bigr) \implies w_a \in D_{\mathrm{recovered}}
+\end{equation}
+\end{enumerate}
+\end{invariant}
+\begin{invariant}[Идемпотентность восстановления / Idempotent Recovery]
+Повторный запуск процедуры восстановления (в том числе после сбоя питания во время предыдущего восстановления) приводит систему в строго эквивалентное состояние:
+\begin{equation}
+\recover\bigl(\recover(S_{\mathrm{crash}})\bigr) = \recover(S_{\mathrm{crash}})
+\end{equation}
+\end{invariant}
+% =====================================================================
+\section{Протокольные инварианты и сборка мусора}
+% =====================================================================
+\begin{protocol}[Данные первичнее метаданных / Data-Before-Metadata]
+Запись сжатого контейнера на физический носитель обязана завершиться до записи соответствующей дельта-мутации $\delta_i$ в журнал $J_{\mathrm{disk}}$:
+\begin{equation}
+\mathrm{WritePhysData}(p_{\mathrm{new}}, \mathrm{container}) \prec \mathrm{AppendJournal}(\delta_i)
+\end{equation}
+\end{protocol}
+\begin{protocol}[Отложенное освобождение пространства / Deferred GC]
+Физический экстент $p_{\mathrm{old}}$, чей счётчик ссылок упал до $0$, запрещено возвращать аллокатору до фиксации уменьшения счётчика в журнале $J_{\mathrm{disk}}$ после аппаратного барьера:
+\begin{equation}
+\mathrm{ReusePhys}(p_{\mathrm{old}}) \implies \bigl(\delta_{\mathrm{free}} \in J_{\mathrm{disk}} ;\land; \mathrm{BarrierCompleted}(\delta_{\mathrm{free}})\bigr)
+\end{equation}
+\end{protocol}
+\begin{protocol}[Аппаратное выравнивание / Zero Read-Modify-Write]
+Все операции ввода-вывода на нижележащее блочное устройство обязаны быть строго выровнены по границе физического сектора $4096\text{ Б}$:
+\begin{equation}
+\forall \mathrm{WritePhys}(p, \mathrm{buf}):; (p \bmod 4096 = 0) ;\land; (\mathrm{len}(\mathrm{buf}) \bmod 4096 = 0)
+\end{equation}
+\end{protocol}
+\begin{protocol}[Ограничение усиления чтения / Bounded Read Amplification]
+Размер любого упакованного контейнера ограничен сверху константой $M_{\max}$ (например, $16\text{ КБ}$ или $32\text{ КБ}$), а чтение одного логического блока $l \in L$ требует ровно \textbf{одного} непрерывного физического чтения с носителя:
+\begin{equation}
+\forall K:; \mathrm{Size}(K) \le M_{\max} ;\land; \mathrm{ReadOps}(l) = 1
+\end{equation}
+\end{protocol}
+\begin{protocol}[Отсутствие взаимоблокировок памяти / Deadlock-Free Memory Pool]
+Обработчик очереди \texttt{ublk} в пространстве пользователя не имеет права выполнять блокирующие динамические аллокации памяти (\texttt{malloc} / page faults) на горячем пути ввода-вывода; все буферы данных, очереди коммитов и рабочие области сжатия обязаны быть предварительно выделены и зафиксированы в физической RAM (\texttt{mlockall}), чтобы исключить взаимную блокировку с механизмом сброса страниц (\emph{page reclaim}) ядра Linux.
+\end{protocol}
+\begin{protocol}[Сериализация перекрывающихся записей]
+Для любых двух конкурентных операций записи $w_1(l, v_1)$ и $w_2(l, v_2)$ в один и тот же логический адрес $l \in L$ (даже при отсутствии барьера $\flush()$ между ними) система обязана гарантировать строгий линейный порядок их применения к $\map[l]$ и $\refc$:
+\begin{equation}
+\forall w_1(l, v_1), w_2(l, v_2):; (w_1 \prec_{\mathrm{lin}} w_2) \implies \bigl(\map_{\mathrm{after}}[l] = h(v_2) ;\land; \refc[h(v_1)] \text{ корректно декрементирован}\bigr)
+\end{equation}
+\end{protocol}
+\begin{protocol}[Безопасная компактификация сегментов / Copy-Before-Free GC]
+Физическое пространство данных разбито на выровненные сегменты размером $S_{\mathrm{seg}}$ (например, $4\text{ МБ}$), заполняемые строго последовательно. Перемещение живого сжатого блока $h$ из разреженного сегмента $\mathrm{seg}{\mathrm{src}}$ в новый сегмент $\mathrm{seg}{\mathrm{dst}}$ выполняется копированием сырого сжатого среза $c$ без распаковки в строгом порядке:
+\begin{enumerate}[leftmargin=1.5em]
+\item Запись контейнера с блоком $h$ в $\mathrm{seg}{\mathrm{dst}}$ по новому адресу $\ptr{\mathrm{new}}$.
+\item Запись дельта-мутации $\delta = \langle \lsn, \mathrm{GC_MOVE}, \botval, h, h, \ptr_{\mathrm{new}}, \mathrm{crc} \rangle$ в журнал $J_{\mathrm{disk}}$ и ожидание барьера $\flush_{\mathrm{phys}}$.
+\item Переключение $\idx[h] \leftarrow \ptr_{\mathrm{new}}$ в оперативной памяти.
+\item Отправка аппаратного \texttt{DISCARD} (\texttt{TRIM}) на весь сегмент $\mathrm{seg}_{\mathrm{src}}$ разрешена \textbf{только} после выполнения шага 2 для всех живых блоков и фиксации обнуления $\refc$ для всех мёртвых блоков сегмента.
+\end{enumerate}
+\end{protocol}
+% =====================================================================
+\section{Формальная структура журнала и протокол восстановления}
+% =====================================================================
+\subsection{Атомарная дельта-запись журнала $J_{\mathrm{disk}}$}
+Каждая мутация метаданных фиксируется в последовательном кольцевом журнале в виде записи:
+\begin{equation}
+\delta_i = \langle \lsn,; \mathrm{op},; l,; h_{\mathrm{old}},; h_{\mathrm{new}},; \ptr_{\mathrm{new}},; \mathrm{crc} \rangle
+\end{equation}
+где $\mathrm{op} \in {\mathrm{WRITE}, \mathrm{DISCARD}, \mathrm{GC_MOVE}}$, $h_{\mathrm{old}} \in H \cup {\botval}$ --- предыдущий хэш блока $l$ до мутации, $h_{\mathrm{new}} \in H \cup {\botval}$ --- новый хэш, $\ptr_{\mathrm{new}} \in \ptr \cup {\botval}$ --- дескриптор физического размещения, а $\mathrm{crc}$ --- контрольная сумма CRC32C всей записи.
+\subsection{Инвариант непрерывного префикса журнала}
+При восстановлении после сбоя питания ($\recover$), начиная с точки последнего подтверждённого чекпоинта $\lsn_{\mathrm{cp}} = SB^*.\mathrm{checkpoint_lsn}$, валидным признаётся максимальный непрерывный префикс записей $\langle \delta_1, \dots, \delta_k \rangle$:
+\begin{equation}
+\forall j \in [1, k]:; \mathrm{ValidCRC}(\delta_j) ;\land; \bigl(\delta_j.\lsn = \lsn_{\mathrm{cp}} + j\bigr)
+\end{equation}
+Любые записи после первого разрыва $\lsn$ или несовпадения $\mathrm{crc}$ считаются недописанным хвостом (\emph{torn write}) и безусловно отбрасываются.
+\subsection{Протокол атомарного чекпоинтинга (Two-Barrier Checkpoint)}
+\begin{enumerate}[leftmargin=1.5em]
+\item Фиксация среза состояния на границе $\lsn_{\mathrm{cp}}$; новые мутации продолжают писаться в журнал с $\lsn > \lsn_{\mathrm{cp}}$.
+\item Запись изменённых узлов CoW-дерева в \textbf{неиспользуемые} физические сектора.
+\item \textbf{Барьер 1:} аппаратный $\flush_{\mathrm{phys}}$ физического носителя.
+\item Запись нового суперблока в неактивный слот $SB_{(SB^.\mathrm{idx} + 1) \bmod 2}$ с увеличением поколения $\mathrm{gen} = SB^.\mathrm{gen} + 1$ и новым $\mathrm{checkpoint_lsn} = \lsn_{\mathrm{cp}}$.
+\item \textbf{Барьер 2:} аппаратный $\flush_{\mathrm{phys}}$ физического носителя. Только после этого старые узлы CoW-дерева и префикс журнала $\lsn \le \lsn_{\mathrm{cp}}$ освобождаются.
+\end{enumerate}
+% =====================================================================
+\section{Матрица трассировки отказов}
+% =====================================================================
+
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}p{4.6cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Сценарий отказа} & \textbf{Угроза для PostgreSQL} & \textbf{Гарантирующие правила} \tabularnewline
+\midrule
+Сбой питания при коммите транзакции & Потеря подтверждённого WAL или разрыв порядка записей & \textbf{Аксиома 2.3}, \textbf{Инв. 3.6}, \textbf{Прот. 4.1} (данные первичнее журнала + Group Commit + \texttt{Flush}) \tabularnewline
+\midrule
+Сбой питания при записи нового сжатого блока & Висячий указатель $\map[l]$ на битый/недописанный сектор & \textbf{Прот. 4.1}, \textbf{Инв. 3.3}, \textbf{п. 5.2} (отбрасывание хвоста журнала по CRC/LSN) \tabularnewline
+\midrule
+Сбой питания при дозаписи в хвост 4 КБ сектора & Разрушение соседнего подтверждённого блока (\emph{torn write}) & \textbf{Инв. 3.2} (запрет модификации подтверждённых контейнеров) \tabularnewline
+\midrule
+Повторный сбой питания во время $\recover$ & Двойной декремент/инкремент $\refc$ и коррупция БД & \textbf{Инв. 3.7}, \textbf{п. 5.3} (неизменяемый CoW-чекпоинт + идемпотентный Redo) \tabularnewline
+\midrule
+Преждевременное переиспользование сектора & Перезапись данных, на которые после сбоя укажет старый $\map[l]$ & \textbf{Прот. 4.2}, \textbf{Инв. 3.4} (освобождение физического адреса только после барьера) \tabularnewline
+\midrule
+Конкурентная перезапись одной страницы БД & Гонка счётчиков $\refc$ и утечка или потеря блока & \textbf{Прот. 4.6} (сериализация по логическому адресу $l$) \tabularnewline
+\midrule
+Сброс страниц ядром при нехватке RAM & Взаимная блокировка драйвера \texttt{ublk} и VM ядра & \textbf{Прот. 4.5} (предвыделенный \texttt{mlockall} пул без \texttt{malloc} на I/O пути) \tabularnewline
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% =====================================================================
+\section{Формальная верификация протокола (TLA+ / TLC)}
+% =====================================================================
+
+Математическая непротиворечивость протоколов разделов 4 и 5 подтверждена методом исчерпывающего перебора состояний (Model Checking) в системе TLA+ (инструмент TLC). Спецификация декомпозирована на три модуля:
+\begin{itemize}[leftmargin=1.5em]
+    \item \texttt{pgcram\_state.tla} --- формализация доменов ($L, P, V$), волатильных структур памяти ($\map, \idx, \refc$), очередей отложенного сброса (\texttt{pendingData}, \texttt{pendingJournal}) и барьерного пула освобождения (\texttt{deferredFree}).
+    \item \texttt{pgcram\_ops.tla} --- формализация переходов: записи (\texttt{WriteReq}), освобождения (\texttt{DiscardReq}), компактификации без распаковки (\texttt{GCMove}), группового барьера (\texttt{FlushBarrier}), двухбарьерного чекпоинтинга (\texttt{CheckpointWriteTree}, \texttt{CheckpointSwitchSB}), внезапного отключения питания (\texttt{PowerCrash}) и прерываемого пошагового восстановления (\texttt{RecoverStart}, \texttt{RecoverStep}, \texttt{RecoverFinish}).
+    \item \texttt{pgcram.tla} --- композиция спецификации $\mathrm{Spec} \equiv \mathrm{Init} \land \Box[\mathrm{Next}]_{\mathrm{vars}}$ и проверка целевых инвариантов безопасности.
+\end{itemize}
+
+\subsection{Верифицированные свойства безопасности}
+На конечной модели ($|L| = 2$, $|P| = 4$, $|V| = 2$, $\mathrm{MaxLSN} = 5$) при полном обходе графа состояний (свыше $10^7$ порождённых и $4.94 \cdot 10^6$ уникальных состояний, глубина $17$) доказана инвариантность следующих утверждений во всех достижимых состояниях:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \texttt{Inv\_I1\_ReadTransparency} --- эквивалентность чтения идеальному состоянию диска (\textbf{Инвариант 3.1}).
+    \item \texttt{Inv\_I3\_NoDanglingPointers} --- отсутствие висячих ссылок в $\map$ и $\idx$, включая состояния сразу после прерванного и повторного восстановления (\textbf{Инвариант 3.3}).
+    \item \texttt{Inv\_I4\_RefCountSoundness} --- строгое равенство $\refc[v]$ числу логических ссылок в $\map$ (\textbf{Инвариант 3.4}).
+    \item \texttt{Inv\_I5\_DisjointAllocation} --- взаимная непересекаемость выделенных физических экстентов для различных уникальных блоков (\textbf{Инвариант 3.5}).
+    \item \texttt{Inv\_I6\_CrashConsistency} --- сохранение префикса всех подтверждённых через $\flush$ операций после любого числа сбоев питания (\textbf{Инвариант 3.6}).
+    \item \texttt{Inv\_I7\_ActiveSuperblockValid} --- валидность активного суперблока и целостность соответствующего ему неизменяемого CoW-дерева при сбоях в середине чекпоинта (\textbf{Инвариант 3.7} и \textbf{п. 5.3}).
+\end{enumerate}
+
+
+\end{document}

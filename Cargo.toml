@@ -1,0 +1,42 @@
+# File: Cargo.toml
+# Project: pgcram
+# Author: Ilya Aleksandrovich Iukhnovskii (Юхновский Илья Александрович)
+# Copyright (c) 2026 Natalia Nikolaevna Iukhnovskaia (Юхновская Наталья Николаевна). All rights reserved.
+# SPDX-License-Identifier: BUSL-1.1
+#
+# Licensed under the Business Source License 1.1 (see LICENSE file in the root directory).
+# Non-production evaluation and benchmarking are permitted.
+# Commercial production use or integration into Data Storage Subsystems requires a commercial license from the Licensor.
+[package]
+name = "pgcram"
+version = "1.0.0"
+edition = "2024"
+
+[workspace]
+resolver = "2"
+members = [
+    "crates/pgcram-core",
+    "crates/pgcram-codec",
+    "crates/pgcram-engine",
+    "crates/pgcram-ublk",
+    "crates/pgcram-cli",
+]
+
+[workspace.package]
+edition = "2024"
+version = "1.0.0"
+
+[workspace.dependencies]
+bytemuck = { version = "1.21", features = ["derive", "min_const_generics"] }
+blake3 = "1.5"
+crc32c = "0.6"
+lz4_flex = "0.11"
+zstd = "0.13"
+thiserror = "2.0"
+proptest = "1.6"
+
+[dependencies]
+pgcram-core = { path = "crates/pgcram-core" }
+pgcram-codec = { path = "crates/pgcram-codec" }
+pgcram-engine = { path = "crates/pgcram-engine" }
+pgcram-ublk = { path = "crates/pgcram-ublk" }

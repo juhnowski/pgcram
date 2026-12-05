@@ -1,0 +1,10 @@
+- Архитектура проекта строго следует паттерну Functional Core / Imperative Shell.
+- В крейтах `pgcram-core`, `pgcram-codec` и `pgcram-engine` ЗАПРЕЩЕНО использовать `std::fs`, `std::net`, `std::time::SystemTime`, `tokio` и любые системные вызовы.
+- ЗАПРЕЩЕНО менять сигнатуры существующих публичных функций (`recover_from_raw`, `EngineCore::step`, `EngineCore::prepare_read`) и дублировать структуры из `pgcram-core`.
+- ЗАПРЕЩЕНО изменять тело функции `EngineCore::audit_invariants(&self)` (подменять её на `Ok(())` или ослаблять проверки `I3–I5`), а также оставлять заглушки и `todo!()`.
+- Отвечай максимально кратко, без длинных рассуждений в чате — сразу переходи к правке файлов и запуску тестов.
+- Если инструмент `edit_file` выдал ошибку `Could not find matching text`, НЕ повторяй этот же diff вслепую — сразу прочитай актуальное содержимое файла через `read_file` перед следующей правкой.
+- Любые команды `cargo` запускай строго внутри Nix-окружения: `nix develop --command cargo ...`
+- Задача считается выполненной ТОЛЬКО после успешного прохождения `nix develop --command cargo clippy --workspace --all-targets -- -D warnings && nix develop --command cargo test -p pgcram-engine`.
+
+/no_think

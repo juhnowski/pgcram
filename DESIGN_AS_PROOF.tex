@@ -1,0 +1,289 @@
+% File: DESIGN_AS_PROOF.tex
+% Project: pgcram
+% Author: Ilya Aleksandrovich Iukhnovskii (Юхновский Илья Александрович)
+% Copyright (c) 2026 Natalia Nikolaevna Iukhnovskaia (Юхновская Наталья Николаевна). All rights reserved.
+% SPDX-License-Identifier: BUSL-1.1
+%
+% Licensed under the Business Source License 1.1 (see LICENSE file in the root directory).
+% Non-production evaluation and benchmarking are permitted.
+% Commercial production use or integration into Data Storage Subsystems requires a commercial license from the Licensor.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T2A]{fontenc}
+\usepackage[russian]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{fancyvrb}
+\usepackage{hyperref}
+
+\geometry{left=20mm, right=20mm, top=20mm, bottom=20mm}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    urlcolor=blue!60!black
+}
+
+\DefineVerbatimEnvironment{rustcode}{Verbatim}{
+    fontsize=\footnotesize,
+    frame=single,
+    rulecolor=\color{gray!50},
+    numbers=left,
+    numbersep=6pt,
+    xleftmargin=12pt
+}
+
+\title{\textbf{Проектирование как доказательство: архитектура крейтов, бинарные контракты и Property-Based Testing системы \texttt{pgcram}}}
+\author{Проектная документация (Часть III)}
+\date{}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\vspace{1em}
+
+% =====================================================================
+\section{Принципы проектирования как доказательства}
+% =====================================================================
+
+Реализация \texttt{pgcram} на языке Rust транслирует формальные аксиомы (\texttt{INVARIANTS.tex}) и верифицированную модель TLA+ (\texttt{pgcram.tla}) непосредственно в систему типов и автоматизированные генеративные тесты:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Невозможные состояния непредставимы в типах:} использование строгих \texttt{Newtype}-обёрток (\texttt{Lba}, \texttt{Pba}, \texttt{SegmentId}, \texttt{Lsn}, \texttt{ContentHash}) исключает случайное смешивание логических и физических адресов на этапе компиляции.
+    \item \textbf{Zero-copy бинарные контракты:} все структуры хранения на диске размечены с атрибутом \texttt{\#[repr(C)]}, реализуют \texttt{bytemuck::Pod} и защищены проверками времени компиляции (\texttt{const \_: () = assert!(...)}).
+    \item \textbf{Генеративная верификация отказов (Property-Based Testing):} движок трансляции изолирован от системных вызовов Linux за трейтом \texttt{RawBlockDevice}, что позволяет прогонять тысячи случайных трасс с впрыскиванием сбоев питания (\emph{torn writes}) через библиотеку \texttt{proptest}.
+\end{enumerate}
+
+% =====================================================================
+\section{Архитектура Rust Workspace}
+% =====================================================================
+
+Проект разделён на пять изолированных крейтов с однонаправленным графом зависимостей:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{>{\ttfamily\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Крейт} & \textbf{Зона ответственности и проверяемые инварианты} \tabularnewline
+\midrule
+pgcram-core & Базовые домены (\texttt{Lba}, \texttt{Pba}, \texttt{Lsn}), бинарный формат суперблока, контейнера и записи журнала, вычисление аппаратного CRC32C (\textbf{Инв. P3}). \tabularnewline
+\midrule
+pgcram-codec & Хэширование BLAKE3-256 (\textbf{Аксиома A1}), алгоритмы сжатия LZ4 / Zstd (\textbf{Аксиома A2}), быстрый детектор нулевых 4\,КБ блоков. \tabularnewline
+\midrule
+pgcram-engine & Ядро трансляции ($\mathrm{Map}, \mathrm{Index}, \mathrm{RefCount}$), групповой коммит (\textbf{Прот. P1}), отложенный GC (\textbf{Прот. P2, G2}), двухбарьерный чекпоинт и \texttt{Recover} (\textbf{Инв. I1--I7}). \tabularnewline
+\midrule
+pgcram-ublk & Асинхронный драйвер \texttt{ublk} + \texttt{io\_uring}, фиксированный пул буферов в RAM (\texttt{mlockall}) без динамических аллокаций на горячем пути (\textbf{Прот. P5}). \tabularnewline
+\midrule
+pgcram-cli & Утилиты администрирования: \texttt{mkfs.pgcram} (разметка носителя), \texttt{fsck.pgcram} (офлайн-проверка всех инвариантов), системный демон. \tabularnewline
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% =====================================================================
+\section{Бинарные контракты на физическом носителе (\texttt{pgcram-core})}
+% =====================================================================
+
+Все структуры на физическом устройстве используют порядок байт \emph{Little-Endian}, защищены контрольной суммой CRC32C и строго выровнены по границе физического сектора $4096\text{ Б}$ (\textbf{Протокольный инвариант P3}).
+
+\subsection{Разметка физического пространства}
+\begin{itemize}[leftmargin=1.5em]
+    \item \texttt{0x0000\_0000} ($4\text{ КБ}$): Слот суперблока $SB_0$.
+    \item \texttt{0x0000\_1000} ($4\text{ КБ}$): Слот суперблока $SB_1$.
+    \item \texttt{0x0040\_0000} (выровнено по $4\text{ МБ}$): Кольцевой журнал метаданных $J_{\mathrm{disk}}$.
+    \item \texttt{0x0440\_0000}: Область неизменяемых CoW-деревьев $C_{\mathrm{disk}}$ (поколения A / B).
+    \item \texttt{0x1000\_0000} и далее: Пул сегментов данных (каждый сегмент $S_{\mathrm{seg}} = 4\text{ МБ} = 1024$ сектора).
+\end{itemize}
+
+\subsection{Двойной суперблок (4096 байт)}
+\begin{rustcode}
+use bytemuck::{Pod, Zeroable};
+
+pub const MAGIC_SB: [u8; 8] = *b"PGCRAMSB";
+pub const FORMAT_VERSION: u32 = 1;
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Pod, Zeroable)]
+pub struct Superblock {
+    pub magic: [u8; 8],              // "PGCRAMSB"
+    pub version: u32,                // Версия формата (1)
+    pub flags: u32,                  // Профиль нагрузки (WAL / DATA / TEMP)
+    pub gen: u64,                    // Монотонный номер поколения (gen_0 vs gen_1)
+    pub checkpoint_lsn: u64,         // LSN последнего зафиксированного CoW-чекпоинта
+    pub total_logical_blocks: u64,   // Ёмкость экспортируемого диска в 4КБ блоках
+    pub total_segments: u32,         // Количество 4МБ сегментов данных
+    pub journal_start_pba: u64,      // Начало кольцевого журнала (в 4КБ секторах)
+    pub journal_sectors: u32,        // Размер журнала в 4КБ секторах
+    pub cow_root_pba: u64,           // Физический адрес корня CoW-дерева
+    pub cow_root_len_4k: u32,        // Размер корня CoW-дерева в секторах
+    pub crc32c: u32,                 // CRC32C всех предыдущих полей (0..76)
+    pub _reserved: [u8; 4096 - 80],  // Дополнение нулями строго до 4096 байт
+}
+
+const _: () = assert!(std::mem::size_of::<Superblock>() == 4096);
+\end{rustcode}
+
+\subsection{Упакованный контейнер данных ($4\text{ КБ} \dots 64\text{ КБ}$)}
+Контейнер занимает от $1$ до $16$ физических секторов (\textbf{Инварианты I2.2, P3, P4}). Сжатые полезные данные внутри контейнера выравниваются по $64\text{ Б}$ для SIMD-распаковки.
+
+\begin{rustcode}
+pub const MAGIC_CONT: [u8; 4] = *b"PGCN";
+pub const MAX_SLOTS_PER_CONTAINER: usize = 16;
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Pod, Zeroable)]
+pub struct SlotDescriptor {
+    pub hash: [u8; 32],      // BLAKE3-256 хэш оригинального 4КБ блока
+    pub offset_in_cont: u16, // Смещение сжатых данных внутри контейнера (кратно 64 Б)
+    pub compressed_len: u16, // Длина сжатых данных в байтах (1..=4096)
+    pub algo: u8,            // 0 = RAW, 1 = LZ4, 2 = ZSTD
+    pub _pad: [u8; 3],       // Выравнивание структуры до 40 байт
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Pod, Zeroable)]
+pub struct ContainerHeader {
+    pub magic: [u8; 4],                                // "PGCN"
+    pub slot_count: u8,                                // Число упакованных блоков (1..=16)
+    pub total_sectors_4k: u8,                          // Размер контейнера в 4КБ секторах
+    pub _pad: u16,
+    pub sequence_id: u64,                              // Монотонный ID контейнера
+    pub payload_crc32c: u32,                           // CRC32C сжатой полезной нагрузки
+    pub header_crc32c: u32,                            // CRC32C заголовка и таблицы слотов
+    pub _reserved: [u8; 40],                           // Выравнивание заголовка до 64 байт
+    pub slots: [SlotDescriptor; MAX_SLOTS_PER_CONTAINER], // 16 * 40 = 640 байт
+}
+
+const _: () = assert!(std::mem::size_of::<SlotDescriptor>() == 40);
+const _: () = assert!(std::mem::size_of::<ContainerHeader>() == 704);
+\end{rustcode}
+
+\subsection{Атомарная запись журнала метаданных (128 байт)}
+Размер записи выбран равным ровно $128\text{ Б}$, чтобы в один $4096$-байтный сектор укладывалось ровно $32$ записи без пересечения границ секторов при сбоях питания (\textbf{п. 5.2 спецификации}).
+
+\begin{rustcode}
+#[repr(u8)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum JournalOp {
+    Write = 1,
+    Discard = 2,
+    GcMove = 3,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Pod, Zeroable)]
+pub struct JournalRecord {
+    pub lsn: u64,               // Строго монотонный LSN
+    pub lba: u64,               // Логический адрес блока L
+    pub hash_old: [u8; 32],     // Предыдущий хэш блока (все нули = BOT)
+    pub hash_new: [u8; 32],     // Новый хэш блока (все нули = BOT)
+    pub phys_pba: u64,          // Начальный физический сектор контейнера
+    pub len_4k: u8,             // Длина контейнера в 4КБ секторах
+    pub slot_idx: u8,           // Индекс слота внутри контейнера
+    pub algo: u8,               // Алгоритм сжатия
+    pub op: u8,                 // Код операции (JournalOp)
+    pub compressed_len: u16,    // Точная длина сжатых байт
+    pub _pad: [u8; 26],         // Резерв выравнивания
+    pub crc32c: u32,            // CRC32C первых 124 байт записи
+}
+
+const _: () = assert!(std::mem::size_of::<JournalRecord>() == 128);
+const _: () = assert!(4096 % std::mem::size_of::<JournalRecord>() == 0);
+\end{rustcode}
+
+% =====================================================================
+\section{Генеративное тестирование отказов (Property-Based Testing)}
+% =====================================================================
+
+Для доказательства стойкости при сбоях (\textbf{Инварианты I1--I7}) движок \texttt{pgcram-engine} взаимодействует с нижележащим носителем исключительно через абстрактный интерфейс \texttt{RawBlockDevice}.
+
+\begin{rustcode}
+/// Контракт нижележащего физического носителя (Аксиома A3)
+pub trait RawBlockDevice {
+    fn read_at(&self, pba: u64, buf: &mut [u8]) -> Result<(), IoError>;
+    fn write_at(&mut self, pba: u64, buf: &[u8]) -> Result<(), IoError>;
+    fn flush(&mut self) -> Result<(), IoError>;
+    fn discard(&mut self, pba: u64, sectors_4k: u32) -> Result<(), IoError>;
+    }
+    \end{rustcode}
+    В тестовом окружении используется реализация \texttt{FaultInjectingRamDisk}, которая при вызове \texttt{simulate_power_loss()} отбрасывает неподтверждённые барьером \texttt{flush()} записи и эмулирует частичную запись секторов (\emph{torn writes}), а также проверяет кратность всех буферов $4096\text{ Б}$.
+    \begin{rustcode}
+    #[cfg(test)]
+    mod proof_tests {
+    use super::;
+    use proptest::prelude::;
+    #[derive(Debug, Clone)]
+    enum Op {
+    Write { lba: u64, seed: u8 },
+    Discard { lba: u64 },
+    Flush,
+    Checkpoint,
+    RunGc,
+    PowerCrash, // Внезапный сбой питания с потерей неподтверждённых Flush записей
+    }
+    fn op_strategy(max_lba: u64) -> impl Strategy<Value = Op> {
+    prop_oneof![
+    4 => (0..max_lba, 0..8u8).prop_map(|(lba, seed)| Op::Write { lba, seed }),
+    1 => (0..max_lba).prop_map(|lba| Op::Discard { lba }),
+    2 => Just(Op::Flush),
+    1 => Just(Op::Checkpoint),
+    1 => Just(Op::RunGc),
+    1 => Just(Op::PowerCrash),
+    ]
+    }
+    proptest! {
+    #![proptest_config(ProptestConfig::with_cases(2000))]
+    #[test]
+    fn prove_crash_consistency_and_invariants(
+    ops in prop::collection::vec(op_strategy(16), 1..150)
+    ) {
+    let mut disk = FaultInjectingRamDisk::new(1024);
+    let mut engine = PgcramEngine::format_and_open(&mut disk, 16).unwrap();
+    let mut flushed_model: Vec<[u8; 4096]> = vec![[0u8; 4096]; 16];
+    let mut current_model: Vec<[u8; 4096]> = vec![[0u8; 4096]; 16];
+    for op in ops {
+    match op {
+    Op::Write { lba, seed } => {
+    let block = generate_pg_like_page(seed);
+    engine.write_4k(&mut disk, lba, &block, false).unwrap();
+    current_model[lba as usize] = block;
+    }
+    Op::Discard { lba } => {
+    engine.discard(&mut disk, lba, 1).unwrap();
+    current_model[lba as usize] = [0u8; 4096];
+    }
+    Op::Flush => {
+    engine.flush(&mut disk).unwrap();
+    flushed_model = current_model.clone();
+    }
+    Op::Checkpoint => {
+    engine.checkpoint(&mut disk).unwrap();
+    }
+    Op::RunGc => {
+    engine.run_gc_pass(&mut disk).unwrap();
+    }
+    Op::PowerCrash => {
+    disk.simulate_power_loss();
+    drop(engine);
+    engine = PgcramEngine::recover(&mut disk).unwrap();
+    current_model = flushed_model.clone();
+    // Проверка Инварианта I1 + I6 (Prefix Consistency)
+    for lba in 0..16u64 {
+    let mut read_buf = [0u8; 4096];
+    engine.read_4k(&disk, lba, &mut read_buf).unwrap();
+    prop_assert_eq!(read_buf, flushed_model[lba as usize]);
+    }
+    // Аудит инвариантов I3, I4, I5 (RefCount и непересечение экстентов)
+    engine.audit_invariants().unwrap();
+    }
+    }
+    }
+    }
+    }
+    }
+    \end{rustcode}
+    \end{document}
