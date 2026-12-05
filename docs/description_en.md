@@ -2,7 +2,7 @@
 
 **Version:** 1.0.0  
 **License:** Business Source License 1.1 (BSL 1.1)  
-**Author & Copyright Holder:** Ilya Alexandrovich Yukhnovsky  
+**Author & Copyright Holder:** Ilya Aleksandrovich Iukhnovskii  
 
 ---
 
@@ -31,4 +31,4 @@
 
 **pgcram** is distributed under a dual-licensing model (**Business Source License 1.1**):
 * **Non-Production & Evaluation:** Free of charge for internal evaluation, benchmarking, development, and testing.
-* **Commercial Production & OEM Integration:** Requires a separate commercial license agreement executed with the Copyright Holder (**Ilya Alexandrovich Yukhnovsky**).
+* **Commercial Production & OEM Integration:** Requires a separate commercial license agreement executed with the Copyright Holder (**Ilya Aleksandrovich Iukhnovskii**).

@@ -1,7 +1,7 @@
 # pgcram — Technical Support & Maintenance Policy
 
 **Version:** 1.0.0  
-**Copyright Holder:** Ilya Alexandrovich Yukhnovsky  
+**Copyright Holder:** Ilya Aleksandrovich Iukhnovskii  
 
 ---
 
