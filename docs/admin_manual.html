@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>pgcram — Руководство администратора / Administrator Manual</title>
+    <style>
+        :root {
+            --bg-primary: #0d1117;
+            --bg-secondary: #161b22;
+            --bg-card: #1c2128;
+            --border: #30363d;
+            --text-main: #e6edf3;
+            --text-muted: #8b949e;
+            --accent: #f78166;
+            --accent-blue: #58a6ff;
+            --accent-green: #3fb950;
+            --font-mono: 'JetBrains Mono', 'Fira Code', 'DejaVu Sans Mono', monospace;
+            --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            line-height: 1.65;
+        }
+        .container { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+        header {
+            border-bottom: 1px solid var(--border);
+            padding: 18px 0;
+            background: rgba(13, 17, 23, 0.95);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .logo {
+            font-family: var(--font-mono);
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text-main);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .logo span { color: var(--accent); }
+        .badge {
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 12px;
+            background: rgba(88, 166, 255, 0.15);
+            color: var(--accent-blue);
+            border: 1px solid rgba(88, 166, 255, 0.4);
+        }
+        .nav-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+        .back-link {
+            color: var(--accent-blue);
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .lang-switch {
+            display: flex;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .lang-btn {
+            background: var(--bg-secondary);
+            color: var(--text-muted);
+            border: none;
+            padding: 5px 12px;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .lang-btn.active {
+            background: var(--accent-blue);
+            color: #0d1117;
+            font-weight: 700;
+        }
+        main { padding: 48px 0 64px; }
+        .doc-meta {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin-bottom: 32px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .doc-meta strong { color: var(--text-main); }
+        h1 { font-size: 2.1rem; line-height: 1.25; margin-bottom: 16px; }
+        h2 {
+            font-size: 1.45rem;
+            margin-top: 36px;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+            color: var(--accent-blue);
+        }
+        h3 { font-size: 1.15rem; margin-top: 24px; margin-bottom: 10px; color: var(--text-main); }
+        p { margin-bottom: 14px; color: #c9d1d9; }
+        ul, ol { margin-left: 24px; margin-bottom: 18px; color: #c9d1d9; }
+        li { margin-bottom: 8px; }
+        li strong { color: var(--text-main); }
+        code {
+            font-family: var(--font-mono);
+            background: var(--bg-secondary);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.88em;
+            color: var(--accent);
+            border: 1px solid var(--border);
+        }
+        pre {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 18px;
+            overflow-x: auto;
+            font-family: var(--font-mono);
+            font-size: 0.88rem;
+            line-height: 1.5;
+            color: #c9d1d9;
+            margin-bottom: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        th, td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.92rem;
+        }
+        th { background: var(--bg-card); color: var(--text-main); font-weight: 600; }
+        td { color: #c9d1d9; }
+        .doc-nav-footer {
+            margin-top: 48px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .nav-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px 20px;
+            text-decoration: none;
+            color: var(--text-main);
+            transition: border-color 0.2s;
+        }
+        .nav-card:hover { border-color: var(--accent-blue); }
+        .nav-card small { display: block; color: var(--text-muted); font-size: 0.8rem; }
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 32px 0;
+            color: var(--text-muted);
+            font-size: 0.88rem;
+        }
+
+    </style>
+</head>
+<body>
+<header>
+    <div class="container nav">
+        <a href="index.html" class="logo"><span>&gt;_</span> pgcram <span class="badge">v1.0.0</span></a>
+        <div class="nav-actions">
+            <a href="index.html" class="back-link" data-ru="← На главную" data-en="← Back to Home">← На главную</a>
+            <div class="lang-switch">
+                <button id="btn-ru" class="lang-btn active" onclick="setLang('ru')">RU</button>
+                <button id="btn-en" class="lang-btn" onclick="setLang('en')">EN</button>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main>
+    <div class="container">
+        <h1 data-ru="Руководство администратора" data-en="Administrator Manual">Руководство администратора</h1>
+        <div class="doc-meta">
+            <div><strong data-ru="Версия ПО:" data-en="Version:">Версия ПО:</strong> 1.0.0</div>
+            <div><strong data-ru="Лицензия:" data-en="License:">Лицензия:</strong> BSL 1.1 (BUSL-1.1)</div>
+            <div><strong data-ru="Правообладатель:" data-en="Copyright Holder:">Правообладатель:</strong> <span data-ru="Юхновский Илья Александрович" data-en="Ilya Alexandrovich Yukhnovsky">Юхновский Илья Александрович</span></div>
+        </div>
+
+        <div data-ru="
+<h2>1. Управление жизненным циклом через systemd</h2>
+<p>Для промышленной эксплуатации рекомендуется запускать фоновый процесс <code>pgcram-ublk</code> как системную службу <code>systemd</code>. Создайте файл <code>/etc/systemd/system/pgcram@.service</code>:</p>
+<pre>[Unit]
+Description=pgcram Virtual Block Device (%i)
+After=local-fs.target systemd-modules-load.service
+Before=postgresql.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/pgcram-cli create --backing /dev/%i --device-id 0
+ExecStop=/usr/local/bin/pgcram-cli delete --device-id 0
+Restart=on-failure
+LimitMEMLOCK=infinity
+LimitNOFILE=1048576
+
+[Install]
+WantedBy=multi-user.target</pre>
+<p>Активация службы: <code>sudo systemctl enable --now pgcram@nvme1n1</code>.</p>
+
+<h2>2. Основные команды администрирования (pgcram-cli)</h2>
+<table>
+    <thead>
+        <tr>
+            <th>Команда</th>
+            <th>Назначение</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>pgcram-cli list</code></td>
+            <td>Отображение списка активных виртуальных устройств <code>/dev/ublkb*</code> и их статуса.</td>
+        </tr>
+        <tr>
+            <td><code>pgcram-cli stats --device-id 0</code></td>
+            <td>Вывод метрик: логический и физический объём, коэффициент уплотнения, доля дедупликации и текущий WAF.</td>
+        </tr>
+        <tr>
+            <td><code>pgcram-cli snapshot create --name snap1</code></td>
+            <td>Создание мгновенного Copy-on-Write снимка состояния тома для резервного копирования.</td>
+        </tr>
+        <tr>
+            <td><code>pgcram-cli gc --device-id 0</code></td>
+            <td>Запуск фоновой сборки мусора для освобождения неиспользуемых экстентов.</td>
+        </tr>
+        <tr>
+            <td><code>pgcram-cli delete --device-id 0</code></td>
+            <td>Корректная остановка устройства со сбросом буферов метаданных на физический диск.</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>3. Регламент штатного завершения работы</h2>
+<p>Перед перезагрузкой сервера или отключением устройства обязательно размонтируйте файловую систему, чтобы гарантировать сброс кэша транзакций СУБД:</p>
+<pre>sudo umount /mnt/pgcram_data
+sudo ./target/release/pgcram-cli delete --device-id 0</pre>
+
+<h2>4. Диагностика неисправностей</h2>
+<ul>
+    <li><strong>Устройство <code>/dev/ublkb0</code> не создаётся:</strong> Проверьте, что модуль <code>ublk_drv</code> загружен (<code>lsmod | grep ublk</code>) и процесс запущен от имени суперпользователя (<code>root</code>).</li>
+    <li><strong>Ошибка выделения памяти (ENOMEM):</strong> Увеличьте лимит заблокированной памяти (<code>ulimit -l unlimited</code>) в конфигурации службы <code>systemd</code> для буферов <code>io_uring</code>.</li>
+</ul>
+" data-en="
+<h2>1. Lifecycle Management via systemd</h2>
+<p>For production deployments, run <code>pgcram-ublk</code> as a managed <code>systemd</code> service. Create <code>/etc/systemd/system/pgcram@.service</code>:</p>
+<pre>[Unit]
+Description=pgcram Virtual Block Device (%i)
+After=local-fs.target systemd-modules-load.service
+Before=postgresql.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/pgcram-cli create --backing /dev/%i --device-id 0
+ExecStop=/usr/local/bin/pgcram-cli delete --device-id 0
+Restart=on-failure
+LimitMEMLOCK=infinity
+LimitNOFILE=1048576
+
+[Install]
+WantedBy=multi-user.target</pre>
+<p>Enable and start the service: <code>sudo systemctl enable --now pgcram@nvme1n1</code>.</p>
+
+<h2>2. Core Administration Commands (pgcram-cli)</h2>
+<table>
+    <thead>
+        <tr>
+            <th>Command</th>
+            <th>Description</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>pgcram-cli list</code></td>
+            <td>List active virtual block devices (<code>/dev/ublkb*</code>) and their operational status.</td>
+        </tr>
+        <tr>
+            <td><code>pgcram-cli stats --device-id 0</code></td>
+            <td>Display logical vs. physical footprint, compression ratio, deduplication rate, and current WAF.</td>
+        </tr>
+        <tr>
+            <td><code>pgcram-cli snapshot create --name snap1</code></td>
+            <td>Create an instant Copy-on-Write (CoW) snapshot for zero-copy backups or dev/test clones.</td>
+        </tr>
+        <tr>
+            <td><code>pgcram-cli gc --device-id 0</code></td>
+            <td>Trigger background garbage collection to reclaim unreferenced extents.</td>
+        </tr>
+        <tr>
+            <td><code>pgcram-cli delete --device-id 0</code></td>
+            <td>Gracefully detach the virtual device and flush metadata buffers to backing storage.</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>3. Graceful Shutdown Procedure</h2>
+<p>Before rebooting the host or detaching a volume, always unmount the filesystem to flush database write buffers:</p>
+<pre>sudo umount /mnt/pgcram_data
+sudo ./target/release/pgcram-cli delete --device-id 0</pre>
+
+<h2>4. Troubleshooting</h2>
+<ul>
+    <li><strong>Device <code>/dev/ublkb0</code> fails to appear:</strong> Verify that <code>ublk_drv</code> is loaded (<code>lsmod | grep ublk</code>) and the service runs with <code>root</code> privileges.</li>
+    <li><strong>Memory allocation error (ENOMEM):</strong> Ensure <code>LimitMEMLOCK=infinity</code> is configured in the <code>systemd</code> unit for registered <code>io_uring</code> buffers.</li>
+</ul>
+">
+            
+<h2>1. Управление жизненным циклом через systemd</h2>
+<p>Для промышленной эксплуатации рекомендуется запускать фоновый процесс <code>pgcram-ublk</code> как системную службу <code>systemd</code>. Создайте файл <code>/etc/systemd/system/pgcram@.service</code>:</p>
+<pre>[Unit]
+Description=pgcram Virtual Block Device (%i)
+After=local-fs.target systemd-modules-load.service
+Before=postgresql.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/pgcram-cli create --backing /dev/%i --device-id 0
+ExecStop=/usr/local/bin/pgcram-cli delete --device-id 0
+Restart=on-failure
+LimitMEMLOCK=infinity
+LimitNOFILE=1048576
+
+[Install]
+WantedBy=multi-user.target</pre>
+<p>Активация службы: <code>sudo systemctl enable --now pgcram@nvme1n1</code>.</p>
+
+<h2>2. Основные команды администрирования (pgcram-cli)</h2>
+<table>
+    <thead>
+        <tr>
+            <th>Команда</th>
+            <th>Назначение</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>pgcram-cli list</code></td>
+            <td>Отображение списка активных виртуальных устройств <code>/dev/ublkb*</code> и их статуса.</td>
+        </tr>
+        <tr>
+            <td><code>pgcram-cli stats --device-id 0</code></td>
+            <td>Вывод метрик: логический и физический объём, коэффициент уплотнения, доля дедупликации и текущий WAF.</td>
+        </tr>
+        <tr>
+            <td><code>pgcram-cli snapshot create --name snap1</code></td>
+            <td>Создание мгновенного Copy-on-Write снимка состояния тома для резервного копирования.</td>
+        </tr>
+        <tr>
+            <td><code>pgcram-cli gc --device-id 0</code></td>
+            <td>Запуск фоновой сборки мусора для освобождения неиспользуемых экстентов.</td>
+        </tr>
+        <tr>
+            <td><code>pgcram-cli delete --device-id 0</code></td>
+            <td>Корректная остановка устройства со сбросом буферов метаданных на физический диск.</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>3. Регламент штатного завершения работы</h2>
+<p>Перед перезагрузкой сервера или отключением устройства обязательно размонтируйте файловую систему, чтобы гарантировать сброс кэша транзакций СУБД:</p>
+<pre>sudo umount /mnt/pgcram_data
+sudo ./target/release/pgcram-cli delete --device-id 0</pre>
+
+<h2>4. Диагностика неисправностей</h2>
+<ul>
+    <li><strong>Устройство <code>/dev/ublkb0</code> не создаётся:</strong> Проверьте, что модуль <code>ublk_drv</code> загружен (<code>lsmod | grep ublk</code>) и процесс запущен от имени суперпользователя (<code>root</code>).</li>
+    <li><strong>Ошибка выделения памяти (ENOMEM):</strong> Увеличьте лимит заблокированной памяти (<code>ulimit -l unlimited</code>) в конфигурации службы <code>systemd</code> для буферов <code>io_uring</code>.</li>
+</ul>
+
+        </div>
+
+        <div class="doc-nav-footer"><a href="installation_guide.html" class="nav-card"><small data-ru="← Предыдущий раздел" data-en="← Previous">← Предыдущий раздел</small><span data-ru="Инструкция по установке" data-en="Installation Guide">Инструкция по установке</span></a><a href="support_policy.html" class="nav-card" style="text-align:right;"><small data-ru="Следующий раздел →" data-en="Next →">Следующий раздел →</small><span data-ru="Регламент технической поддержки" data-en="Support Policy">Регламент технической поддержки</span></a></div>
+    </div>
+</main>
+
+<footer>
+    <div class="container">
+        <span data-ru="&copy; 2026 Юхновский Илья Александрович. Все права защищены." data-en="&copy; 2026 Ilya Alexandrovich Yukhnovsky. All rights reserved.">&copy; 2026 Юхновский Илья Александрович. Все права защищены.</span>
+    </div>
+</footer>
+    <script>
+        function setLang(lang) {
+            document.documentElement.lang = lang;
+            document.querySelectorAll('[data-ru]').forEach(el => {
+                el.innerHTML = el.getAttribute('data-' + lang);
+            });
+            document.getElementById('btn-ru').classList.toggle('active', lang === 'ru');
+            document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+            localStorage.setItem('pgcram_lang', lang);
+        }
+        const savedLang = localStorage.getItem('pgcram_lang') || (navigator.language.startsWith('ru') ? 'ru' : 'en');
+        setLang(savedLang);
+    </script>
+</body>
+</html>

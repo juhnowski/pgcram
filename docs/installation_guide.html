@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>pgcram — Инструкция по установке и настройке / Installation & Quick Start Guide</title>
+    <style>
+        :root {
+            --bg-primary: #0d1117;
+            --bg-secondary: #161b22;
+            --bg-card: #1c2128;
+            --border: #30363d;
+            --text-main: #e6edf3;
+            --text-muted: #8b949e;
+            --accent: #f78166;
+            --accent-blue: #58a6ff;
+            --accent-green: #3fb950;
+            --font-mono: 'JetBrains Mono', 'Fira Code', 'DejaVu Sans Mono', monospace;
+            --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            line-height: 1.65;
+        }
+        .container { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+        header {
+            border-bottom: 1px solid var(--border);
+            padding: 18px 0;
+            background: rgba(13, 17, 23, 0.95);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .logo {
+            font-family: var(--font-mono);
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text-main);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .logo span { color: var(--accent); }
+        .badge {
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 12px;
+            background: rgba(88, 166, 255, 0.15);
+            color: var(--accent-blue);
+            border: 1px solid rgba(88, 166, 255, 0.4);
+        }
+        .nav-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+        .back-link {
+            color: var(--accent-blue);
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .lang-switch {
+            display: flex;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .lang-btn {
+            background: var(--bg-secondary);
+            color: var(--text-muted);
+            border: none;
+            padding: 5px 12px;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .lang-btn.active {
+            background: var(--accent-blue);
+            color: #0d1117;
+            font-weight: 700;
+        }
+        main { padding: 48px 0 64px; }
+        .doc-meta {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin-bottom: 32px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .doc-meta strong { color: var(--text-main); }
+        h1 { font-size: 2.1rem; line-height: 1.25; margin-bottom: 16px; }
+        h2 {
+            font-size: 1.45rem;
+            margin-top: 36px;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+            color: var(--accent-blue);
+        }
+        h3 { font-size: 1.15rem; margin-top: 24px; margin-bottom: 10px; color: var(--text-main); }
+        p { margin-bottom: 14px; color: #c9d1d9; }
+        ul, ol { margin-left: 24px; margin-bottom: 18px; color: #c9d1d9; }
+        li { margin-bottom: 8px; }
+        li strong { color: var(--text-main); }
+        code {
+            font-family: var(--font-mono);
+            background: var(--bg-secondary);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.88em;
+            color: var(--accent);
+            border: 1px solid var(--border);
+        }
+        pre {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 18px;
+            overflow-x: auto;
+            font-family: var(--font-mono);
+            font-size: 0.88rem;
+            line-height: 1.5;
+            color: #c9d1d9;
+            margin-bottom: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        th, td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.92rem;
+        }
+        th { background: var(--bg-card); color: var(--text-main); font-weight: 600; }
+        td { color: #c9d1d9; }
+        .doc-nav-footer {
+            margin-top: 48px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .nav-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px 20px;
+            text-decoration: none;
+            color: var(--text-main);
+            transition: border-color 0.2s;
+        }
+        .nav-card:hover { border-color: var(--accent-blue); }
+        .nav-card small { display: block; color: var(--text-muted); font-size: 0.8rem; }
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 32px 0;
+            color: var(--text-muted);
+            font-size: 0.88rem;
+        }
+
+    </style>
+</head>
+<body>
+<header>
+    <div class="container nav">
+        <a href="index.html" class="logo"><span>&gt;_</span> pgcram <span class="badge">v1.0.0</span></a>
+        <div class="nav-actions">
+            <a href="index.html" class="back-link" data-ru="← На главную" data-en="← Back to Home">← На главную</a>
+            <div class="lang-switch">
+                <button id="btn-ru" class="lang-btn active" onclick="setLang('ru')">RU</button>
+                <button id="btn-en" class="lang-btn" onclick="setLang('en')">EN</button>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main>
+    <div class="container">
+        <h1 data-ru="Инструкция по установке и настройке" data-en="Installation & Quick Start Guide">Инструкция по установке и настройке</h1>
+        <div class="doc-meta">
+            <div><strong data-ru="Версия ПО:" data-en="Version:">Версия ПО:</strong> 1.0.0</div>
+            <div><strong data-ru="Лицензия:" data-en="License:">Лицензия:</strong> BSL 1.1 (BUSL-1.1)</div>
+            <div><strong data-ru="Правообладатель:" data-en="Copyright Holder:">Правообладатель:</strong> <span data-ru="Юхновский Илья Александрович" data-en="Ilya Alexandrovich Yukhnovsky">Юхновский Илья Александрович</span></div>
+        </div>
+
+        <div data-ru="
+<h2>1. Подготовка операционной системы</h2>
+<p>Убедитесь, что ядро Linux поддерживает подсистему <code>ublk</code> (версия ядра 6.0 или новее), и загрузите модуль ядра:</p>
+<pre>uname -r
+sudo modprobe ublk_drv
+lsmod | grep ublk</pre>
+<p>Для автоматической загрузки модуля при старте системы добавьте запись в конфигурацию ядра:</p>
+<pre>echo &quot;ublk_drv&quot; | sudo tee /etc/modules-load.d/ublk.conf</pre>
+
+<h2>2. Сборка из исходного кода</h2>
+<p>Для компиляции требуется инструментарий Rust (edition 2024) либо окружение Nix с поддержкой Flakes:</p>
+<pre>git clone https://github.com/juhnowski/pgcram.git
+cd pgcram
+
+# Сборка с помощью Cargo
+cargo build --release
+
+# Или сборка в воспроизводимой среде Nix
+nix build</pre>
+<p>После завершения сборки исполняемые файлы <code>pgcram-cli</code> и <code>pgcram-ublk</code> будут доступны в каталоге <code>./target/release/</code>.</p>
+
+<h2>3. Инициализация и запуск виртуального блочного устройства</h2>
+<p>Перед первым запуском выделите физический раздел NVMe или блочный том (LUN) без смонтированной файловой системы (например, <code>/dev/nvme1n1</code>):</p>
+<pre># Инициализация метаданных тома (выполняется однократно)
+sudo ./target/release/pgcram-cli format --backing /dev/nvme1n1 --compression zstd
+
+# Подключение виртуального блочного устройства /dev/ublkb0
+sudo ./target/release/pgcram-cli create --backing /dev/nvme1n1 --device-id 0</pre>
+
+<h2>4. Создание файловой системы и проверка работы</h2>
+<p>После создания устройства <code>/dev/ublkb0</code> отформатируйте его в стандартную ФС (XFS или ext4) и смонтируйте для работы СУБД:</p>
+<pre>sudo mkfs.xfs /dev/ublkb0
+sudo mkdir -p /mnt/pgcram_data
+sudo mount /dev/ublkb0 /mnt/pgcram_data
+
+# Проверка статистики уплотнения и снижения WAF
+sudo ./target/release/pgcram-cli stats --device-id 0</pre>
+" data-en="
+<h2>1. Operating System Preparation</h2>
+<p>Ensure your Linux kernel supports the <code>ublk</code> subsystem (kernel 6.0 or newer) and load the kernel driver:</p>
+<pre>uname -r
+sudo modprobe ublk_drv
+lsmod | grep ublk</pre>
+<p>To load the driver automatically at boot:</p>
+<pre>echo &quot;ublk_drv&quot; | sudo tee /etc/modules-load.d/ublk.conf</pre>
+
+<h2>2. Building from Source</h2>
+<p>Compilation requires the Rust toolchain (edition 2024) or Nix with Flakes enabled:</p>
+<pre>git clone https://github.com/juhnowski/pgcram.git
+cd pgcram
+
+# Build using Cargo
+cargo build --release
+
+# Or build in a reproducible Nix environment
+nix build</pre>
+<p>Compiled binaries (<code>pgcram-cli</code> and <code>pgcram-ublk</code>) will be placed in <code>./target/release/</code>.</p>
+
+<h2>3. Initializing and Starting a Virtual Block Device</h2>
+<p>Prepare a dedicated raw NVMe partition or block LUN without a mounted filesystem (e.g., <code>/dev/nvme1n1</code>):</p>
+<pre># Format volume metadata (one-time operation)
+sudo ./target/release/pgcram-cli format --backing /dev/nvme1n1 --compression zstd
+
+# Attach virtual block device /dev/ublkb0
+sudo ./target/release/pgcram-cli create --backing /dev/nvme1n1 --device-id 0</pre>
+
+<h2>4. Filesystem Creation &amp; Verification</h2>
+<p>Format <code>/dev/ublkb0</code> with XFS or ext4 and mount it for your database workload:</p>
+<pre>sudo mkfs.xfs /dev/ublkb0
+sudo mkdir -p /mnt/pgcram_data
+sudo mount /dev/ublkb0 /mnt/pgcram_data
+
+# Inspect deduplication and compression metrics
+sudo ./target/release/pgcram-cli stats --device-id 0</pre>
+">
+            
+<h2>1. Подготовка операционной системы</h2>
+<p>Убедитесь, что ядро Linux поддерживает подсистему <code>ublk</code> (версия ядра 6.0 или новее), и загрузите модуль ядра:</p>
+<pre>uname -r
+sudo modprobe ublk_drv
+lsmod | grep ublk</pre>
+<p>Для автоматической загрузки модуля при старте системы добавьте запись в конфигурацию ядра:</p>
+<pre>echo "ublk_drv" | sudo tee /etc/modules-load.d/ublk.conf</pre>
+
+<h2>2. Сборка из исходного кода</h2>
+<p>Для компиляции требуется инструментарий Rust (edition 2024) либо окружение Nix с поддержкой Flakes:</p>
+<pre>git clone https://github.com/juhnowski/pgcram.git
+cd pgcram
+
+# Сборка с помощью Cargo
+cargo build --release
+
+# Или сборка в воспроизводимой среде Nix
+nix build</pre>
+<p>После завершения сборки исполняемые файлы <code>pgcram-cli</code> и <code>pgcram-ublk</code> будут доступны в каталоге <code>./target/release/</code>.</p>
+
+<h2>3. Инициализация и запуск виртуального блочного устройства</h2>
+<p>Перед первым запуском выделите физический раздел NVMe или блочный том (LUN) без смонтированной файловой системы (например, <code>/dev/nvme1n1</code>):</p>
+<pre># Инициализация метаданных тома (выполняется однократно)
+sudo ./target/release/pgcram-cli format --backing /dev/nvme1n1 --compression zstd
+
+# Подключение виртуального блочного устройства /dev/ublkb0
+sudo ./target/release/pgcram-cli create --backing /dev/nvme1n1 --device-id 0</pre>
+
+<h2>4. Создание файловой системы и проверка работы</h2>
+<p>После создания устройства <code>/dev/ublkb0</code> отформатируйте его в стандартную ФС (XFS или ext4) и смонтируйте для работы СУБД:</p>
+<pre>sudo mkfs.xfs /dev/ublkb0
+sudo mkdir -p /mnt/pgcram_data
+sudo mount /dev/ublkb0 /mnt/pgcram_data
+
+# Проверка статистики уплотнения и снижения WAF
+sudo ./target/release/pgcram-cli stats --device-id 0</pre>
+
+        </div>
+
+        <div class="doc-nav-footer"><a href="description.html" class="nav-card"><small data-ru="← Предыдущий раздел" data-en="← Previous">← Предыдущий раздел</small><span data-ru="Описание характеристик" data-en="Functional Overview">Описание характеристик</span></a><a href="admin_manual.html" class="nav-card" style="text-align:right;"><small data-ru="Следующий раздел →" data-en="Next →">Следующий раздел →</small><span data-ru="Руководство администратора" data-en="Administrator Manual">Руководство администратора</span></a></div>
+    </div>
+</main>
+
+<footer>
+    <div class="container">
+        <span data-ru="&copy; 2026 Юхновский Илья Александрович. Все права защищены." data-en="&copy; 2026 Ilya Alexandrovich Yukhnovsky. All rights reserved.">&copy; 2026 Юхновский Илья Александрович. Все права защищены.</span>
+    </div>
+</footer>
+    <script>
+        function setLang(lang) {
+            document.documentElement.lang = lang;
+            document.querySelectorAll('[data-ru]').forEach(el => {
+                el.innerHTML = el.getAttribute('data-' + lang);
+            });
+            document.getElementById('btn-ru').classList.toggle('active', lang === 'ru');
+            document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+            localStorage.setItem('pgcram_lang', lang);
+        }
+        const savedLang = localStorage.getItem('pgcram_lang') || (navigator.language.startsWith('ru') ? 'ru' : 'en');
+        setLang(savedLang);
+    </script>
+</body>
+</html>
